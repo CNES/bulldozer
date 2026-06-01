@@ -15,6 +15,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Switch the stacklevel in logger (function name instead of `__call__` in the logfile)
+- Added CI/CD badge in the `README`
 
 ### Fixed
 - Fixed the `clean_handlers` call in the main pipeline

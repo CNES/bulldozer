@@ -20,9 +20,7 @@
 name: Build and publish Docker image
 
 on: 
-  push:
-      tags:
-        - "v*" # Push to every tag containing version number
+  workflow_call
 
 jobs:
   push_to_registry:
