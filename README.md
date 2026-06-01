@@ -8,7 +8,8 @@
 [![contributions welcome](https://img.shields.io/badge/contributions-welcome-orange.svg)](CONTRIBUTING.md)
 [![license](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 ![Python >=3.10](https://img.shields.io/badge/python-3.10%2B-blue)
-[![Documentation](https://readthedocs.org/projects/bulldozer/badge/?version=stable)](https://bulldozer.readthedocs.io/?badge=stable)</div>
+[![Documentation](https://readthedocs.org/projects/bulldozer/badge/?version=stable)](https://bulldozer.readthedocs.io/?badge=stable)
+[![CD](https://img.shields.io/github/actions/workflow/status/CNES/bulldozer/cd.yml?label=CD)](https://github.com/CNES/bulldozer/actions/workflows/cd.yml)</div>
 
 
 # 🌏Overview
