@@ -68,7 +68,11 @@ Binary mask flagging regular areas location in the provided DSM after a binary o
 ---
 
 ### Logs
-Log file, summarises the parameters and processes used.
+
+
+The output directory contains a `logs` subdirectory. This directory includes two files:
+- a `bulldozer_YYYY-MM-DDTHHhMMmSS.log` file gathering detailed execution information, including the parameters used and the logs produced during processing;
+- a `used_conf.yaml` file storing the exact configuration used to generate the DTM. This configuration file allows a full reproducibility of the results.
 
 ---
 

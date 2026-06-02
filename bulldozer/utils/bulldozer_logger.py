@@ -41,7 +41,7 @@ from bulldozer._version import __version__
 logger = logging.getLogger("bulldozer")
 
 
-def setup_logger(output_dir: str) -> logging.Logger:
+def setup_logger(output_dir: str | Path) -> logging.Logger:
     """
     Set up the Bulldozer logger that logs to both console and a logfile.
 
@@ -50,6 +50,10 @@ def setup_logger(output_dir: str) -> logging.Logger:
 
     Returns:
         the Bulldozer logger.
+
+    Raises:
+        ValueError: If "output_dir" doesn't exist or is not a directory.
+        PermissionError: If Bulldozer is unable to write the log file.
     """
     output_path = Path(output_dir)
     if not output_path.exists() or not output_path.is_dir():
