@@ -53,7 +53,6 @@ variables:
   PIP_CERT: "${CNES_CERTIFICATE}"
   # TAGS for images if each stages: base python
   TAG_IMAGE_PYTHON: "python:3.10.8"
-  TAG_IMAGE_GIT: "alpine/git:v2.45.2"
   # Can be used to move pip cache in local directory
   PIP_CACHE_DIR: "${WORKSPACE}/.pip-cache/"
   # Local artifactory Dockerhub URL containing copies of docker hub images
@@ -125,9 +124,11 @@ deploy-github:
   needs:
     - test
     - linting
-  # Get a small docker git image
+  variables:
+    GIT_STRATEGY: clone
+    GIT_DEPTH: 0  # to avoid shallow clone and get full history
   image:
-    name: ${ARTIFACTORY_URL}/${TAG_IMAGE_GIT}
+    name: ${ARTIFACTORY_URL}/${TAG_IMAGE_PYTHON}
     entrypoint: [""]
   before_script:
     # Add CNES certificate
@@ -136,12 +137,13 @@ deploy-github:
     # Set git credentials
     - git config --global user.email "${GITLAB_USER_EMAIL}"
     - git config --global user.name "${GITLAB_USER_NAME}"
+    # Install git filter-repo
+    - pip install git-filter-repo
   script:
-    # Delete .gitlab-ci.yml file
-    - git rm .gitlab-ci.yml
-    - git commit -m "Cleaning before deployment"
+    # Remove .gitlab-ci.yml file from history
+    - git filter-repo --path .gitlab-ci.yml --invert-paths --refs refs/tags/${CI_COMMIT_TAG}
     # Push to github
     - git push ${GITHUB_REPO} ${CI_COMMIT_TAG}
-    - git push -f ${GITHUB_REPO} HEAD:master
+    - git push -f ${GITHUB_REPO} ${CI_COMMIT_TAG}:master
   only:
     - tags
