@@ -11,10 +11,11 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-
+- Added `used_conf.yaml` file in the output logs directory for reproducible reruns
 
 ### Changed
 - Switch the stacklevel in logger (function name instead of `__call__` in the logfile)
+- Move Bulldozer logs to a new `logs` directory inside the output directory
 - Added CI/CD badge in the `README`
 
 ### Fixed

@@ -26,10 +26,12 @@ import argparse
 import multiprocessing
 import os
 import sys
+from pathlib import Path
 
 import argcomplete
 import numpy as np
 import rasterio
+import yaml
 
 # Drape cloth filter
 import bulldozer.extraction.drape_cloth as dtm_extraction
@@ -55,7 +57,7 @@ from bulldozer.utils.config_parser import ConfigParser
 
 
 @Runtime
-def dsm_to_dtm(config_path: str | None = None, **kwargs: int) -> None:
+def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
     """
     Main pipeline orchestrator.
 
@@ -72,8 +74,11 @@ def dsm_to_dtm(config_path: str | None = None, **kwargs: int) -> None:
     # If the target output directories does not exist, creates it
     os.makedirs(params["output_dir"], exist_ok=True)
 
-    logger = setup_logger(params["output_dir"])
+    log_dir_path = Path(params["output_dir"], "logs")
+    os.makedirs(log_dir_path, exist_ok=True)
+    logger = setup_logger(log_dir_path)
     init_logfile()
+
     logger.debug(
         "Bulldozer input parameters: \n"
         + "".join("\t- " + str(key) + ": " + str(value) + "\n" for key, value in params.items())
@@ -102,6 +107,9 @@ def dsm_to_dtm(config_path: str | None = None, **kwargs: int) -> None:
         )
 
     logger.debug(f"Creates a pool of {params['nb_max_workers']} process in {params['mp_context']} context")
+
+    with open(Path(log_dir_path, "used_conf.yaml"), "w") as used_conf:
+        yaml.dump(params, used_conf, sort_keys=False)
 
     with BulldozerContextManager(params, tile_mode=True) as manager:
         # Open the input dsm that might be noisy and full of nodata...
@@ -295,7 +303,7 @@ def dsm_to_dtm(config_path: str | None = None, **kwargs: int) -> None:
             manager.write_tif(ndsm, "ndsm.tif", input_profile, key="out")
 
 
-def retrieve_params(config_path: str | None = None, **kwargs: int) -> dict:
+def retrieve_params(config_path: str | Path | None = None, **kwargs: int) -> dict:
     """
     Defines the input parameters based on the provided configuration file (if provided),
     or the kwargs (CLI or Python API).
@@ -318,20 +326,22 @@ def retrieve_params(config_path: str | None = None, **kwargs: int) -> dict:
 
     # Config file case
     if config_path:
+        config_path = Path(config_path)
+
         # Configuration file format check
-        if not (config_path.endswith(".yaml") or config_path.endswith(".yml")):
+        if config_path.suffix not in {".yaml", ".yml"}:
             raise ValueError(
                 'Expected yaml configuration file: "config_path" argument should '
                 + f"be a path to a Yaml file (here: {config_path})"
             )
 
         # Configuration file existence check
-        if not os.path.isfile(config_path):
+        if not config_path.is_file():
             raise FileNotFoundError(f'The input configuration file "{config_path}" doesn\'t exist')
 
         # Retrieves all the settings
         parser = ConfigParser(False)
-        input_params = parser.read(config_path)
+        input_params = parser.read(str(config_path))
 
         # Overrides with CLI parameters provided by the user
         input_params.update(kwargs)
