@@ -37,17 +37,17 @@ stages:
 default:
   tags:
     - Usine_Logicielle
-  timeout: 30 minutes
+  timeout: 30 minutes # not considered
 
 # Variable definition for all jobs
 variables:
-  # Variable to show more logs
   # Allows to have predefined variables for manual pipelines: https://docs.gitlab.com/ee/ci/pipelines/index.html#prefill-variables-in-manual-pipelines
-  DEBUG:
-    value: "false"
-    description: "Show more logs"
+  BENCHMARK_VERSION:
+    value: "main"
+    description: "Benchmark branch or tag to use."
   # Allow to minimize useless logs (example downloads logs)
   CI: "true"
+  CI_USER: "gitlab-ci-campus"
   # Needed to download pip through CNES internal artifactory without internet connection
   PIP_INDEX_URL: "https://${ARTIFACTORY_USER}:${ARTIFACTORY_TOKEN}@${ARTIFACTORY_HOST}/artifactory/api/pypi/pypi/simple"
   PIP_CERT: "${CNES_CERTIFICATE}"
@@ -65,6 +65,7 @@ variables:
 #    - build (stage, init)
 #    - test (stage, quality)
 #    - linting (stage, quality)
+#    - benchmark (stage, quality)
 #    - deploy-github (stage, deploy)
 
 build:
@@ -83,6 +84,7 @@ build:
     # keeps the artifact for next steps (venv, etc.)
     untracked: true
     expire_in: 1 day
+    access: none
 
 test:
   stage: quality
@@ -118,6 +120,39 @@ linting:
   artifacts:
     untracked: false
     expire_in: 1 day
+
+benchmark:
+  stage: quality
+  tags:
+    - tpa
+  needs:
+    - test
+    - linting
+  variables:
+    BENCHMARK_DATA_PATH: "/work/CAMPUS/DATA/Bulldozer/Benchmark_CI"
+    MY_JOB_WORKDIR: "/work/scratch/data/${CI_USER}/bulldozer-${CI_JOB_ID}"
+  timeout: 2h
+  script:
+    # copy bulldozer code
+    - mkdir -p ${MY_JOB_WORKDIR}
+    - cp -R . ${MY_JOB_WORKDIR}/bulldozer
+    # clone benchmark source code
+    - cd ${MY_JOB_WORKDIR}
+    - git clone --branch ${BENCHMARK_VERSION} https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cnes.fr/dali/tools/bulldozer-benchmark.git
+    # define versions (lastest version on github)
+    - export LOCAL_VERSION="${CI_COMMIT_TAG:-${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-${CI_COMMIT_BRANCH}}}"
+    - export REF_VERSION=$(curl -s https://api.github.com/repos/CNES/bulldozer/tags | jq -r '.[0].name')
+    # launch benchmark
+    - sbatch --wait --export=BENCHMARK_FOLDER=${MY_JOB_WORKDIR}/bulldozer-benchmark,REF_VERSION=${REF_VERSION},LOCAL_VERSION=${LOCAL_VERSION},LOCAL_PATH=${MY_JOB_WORKDIR}/bulldozer,OUTDIR=${MY_JOB_WORKDIR}/out-benchmark --output=${MY_JOB_WORKDIR}/slurm-benchmark.out ${BENCHMARK_DATA_PATH}/ci_pipeline.slurm
+    # save results
+    - mv ${MY_JOB_WORKDIR}/bulldozer-benchmark/tableaux_comparatifs.html ${BENCHMARK_DATA_PATH}/benchmark_results/tableaux_comparatifs_${LOCAL_VERSION}_${REF_VERSION}.html
+  after_script:
+    - cat ${MY_JOB_WORKDIR}/slurm-benchmark.out
+    - rm -rf ${MY_JOB_WORKDIR}
+    - rm -rf ./*
+  only:
+    - tags
+    - merge_requests
 
 deploy-github:
   stage: deploy
