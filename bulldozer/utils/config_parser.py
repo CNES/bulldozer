@@ -65,11 +65,11 @@ class ConfigParser:
         # input file format check
         if not (isinstance(path, str) and (path.endswith(".yaml") or path.endswith(".yml"))):
             logger.error(f"'path' argument should be a path to the YAML config file (here: {path})")
-            raise ValueError()
+            raise ValueError("'path' argument should be a path to the YAML config file")
         # input file existence check
         if not os.path.isfile(path):
             logger.error(f"The input config file '{path}' doesn't exist")
-            raise FileNotFoundError()
+            raise FileNotFoundError("The input config file doesn't exist")
 
         if self.level == logging.DEBUG:
             logger.debug("Check input config file => Passed")

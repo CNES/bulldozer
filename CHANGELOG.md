@@ -12,6 +12,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Added `used_conf.yaml` file in the output logs directory for reproducible reruns
+- Added contour map with associated `generate_contour_map` and `contour_interval` Bulldozer options
+- Added preview rendering and its associated Bulldozer option `skip_preview` to ignore it
 
 ### Changed
 - Switch the stacklevel in logger (function name instead of `__call__` in the logfile)

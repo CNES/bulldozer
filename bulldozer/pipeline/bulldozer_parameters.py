@@ -200,6 +200,14 @@ bulldozer_pipeline_params = {
             value_label="<value>",
         ),
         BulldozerParam(
+            name="skip_preview",
+            alias="skip_p",
+            label="Skip preview rendering.",
+            description="Skip the PNG preview rendering step.",
+            param_type=bool,
+            default_value=False,
+        ),
+        BulldozerParam(
             name="dsm_z_accuracy",
             alias="dsm_z",
             label="DSM altimetric accuracy (m)",

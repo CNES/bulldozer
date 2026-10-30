@@ -60,6 +60,8 @@ dependencies = [
     "tqdm",
     "argcomplete",
     "psutil",
+    "geopandas",
+    "matplotlib"
 ]
 
 [project.urls]
