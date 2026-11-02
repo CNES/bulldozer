@@ -412,10 +412,10 @@ def generate_preview(
         colormap = bulldozer_colormap()
     else:
         colormap = matplotlib.colormaps[cmap]
-    output_dir.mkdir(parents=True, exist_ok=True)
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
 
     # Determines the DTM's read resolution based on the expected size of the final figure, then reads the raster directly at that reduced resolution
-    with rasterio.open(dtm_key) as dtm_ds:
+    with rasterio.open(Path(dtm_key)) as dtm_ds:
         width = dtm_ds.width
         height = dtm_ds.height
         bounds = tuple(dtm_ds.bounds)
@@ -448,11 +448,15 @@ def generate_preview(
     invalid = np.ma.getmaskarray(downsampled_dtm)
     valid_elevation = np.asarray(downsampled_dtm.data, dtype=np.float32)
     del downsampled_dtm
-    if not valid_elevation.size:
-        logger.error("No valid elevation data in in resampled DTM.")
+
+    values = valid_elevation[~invalid]
+    values = values[np.isfinite(values)]
+
+    if not values.size:
+        logger.error("No valid elevation data in resampled DTM.")
         raise ValueError("No valid elevation data in resampled DTM.")
 
-    vmin, vmax = (float(v) for v in np.percentile(valid_elevation, percentile_range))
+    vmin, vmax = (float(v) for v in np.percentile(values, percentile_range))
     cell_x = (right - left) / target_width
     cell_y = (top - bottom) / target_height
     altitude = 45.0
@@ -557,7 +561,7 @@ def generate_preview(
         color="#333333",
     )
 
-    output_path = output_dir / "preview.png"
+    output_path = Path(output_dir, "preview.png")
     try:
         fig.savefig(output_path, dpi=dpi, format="png", facecolor="white", bbox_inches="tight", pad_inches=0.12)
     finally:
