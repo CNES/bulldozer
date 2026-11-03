@@ -270,25 +270,17 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
             nodata_mask[:] = np.logical_or(nodata_mask, inner_nodata_mask)
             del inner_nodata_mask, border_nodata_mask_key
 
-            contour_output_path = None
-
-            if params["generate_contour_map"]:
-                contour_output_path = manager.get_path(
-                    "contour_map.gpkg",
-                    key="out",
-                )
-
             # Run postprocess
             postprocess_dict = run_postprocess(
                 params["dsm_path"],
                 dtm_key,
                 nodata_mask,
                 input_nodata,
+                manager,
                 params["enforce_dtm_below_dsm"],
                 params["generate_ndsm"],
                 params["generate_contour_map"],
                 params["contour_interval"],
-                contour_output_path,
                 input_profile,
             )
 

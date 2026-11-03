@@ -23,8 +23,9 @@ This module is used to apply postprocessing on DTM, generates nDSM and contour m
 
 import numpy as np
 
+from bulldozer.eomultiprocessing.bulldozer_manager import BulldozerContextManager
 from bulldozer.eomultiprocessing.utils import read
-from bulldozer.postprocessing.contours import generate_contours
+from bulldozer.postprocessing import contours
 from bulldozer.utils.bulldozer_logger import Runtime, logger
 
 
@@ -76,12 +77,12 @@ def run_postprocess(
     dtm_key: np.ndarray | str,
     nodata_mask: bool,
     nodata: float,
+    manager: BulldozerContextManager,
     check_below_dsm: bool = False,
     generate_ndsm: bool = False,
     generate_contour_map: bool = False,
     contour_interval: float = 10.0,
-    contour_output_path: str | None = None,
-    contour_profile: dict | None = None,
+    dtm_profile: dict | None = None,
 ) -> dict[str, np.ndarray]:
     """
     This method applies postprocessing on the computed DTM.
@@ -91,11 +92,12 @@ def run_postprocess(
         dtm_key: input DTM (numpy array or path to file).
         nodata_mask: nodata mask.
         nodata: DSM nodata value.
+        manager: bulldozer context manager.
         check_below_dsm: whether to check DTM <= DSM or not (by default False).
         generate_ndsm: whether to generate ndsm or not (by default False).
         generate_contour_map: whether to generate contour map or not (by default False).
         contour_interval: Contour elevation interval.
-        contour_profile: Profile for georeferencing.
+        dtm_profile: Profile for georeferencing.
 
     Returns:
         A dict containing the cleand DTM and the nDSM (if generated).
@@ -115,23 +117,12 @@ def run_postprocess(
         res["ndsm"] = dsm
 
     if generate_contour_map:
-        if contour_output_path is None:
-            raise ValueError("contour_output_path is required")
-
-        logger.info("Generating contour map...")
-
-        # Use the processed DTM
-        contour_dtm = np.asarray(dtm, dtype=np.float32).copy()
-
-        contour_dtm[nodata_mask] = nodata
-        contour_dtm[~np.isfinite(contour_dtm)] = nodata
-
-        generate_contours(
-            dtm=contour_dtm,
-            output_path=contour_output_path,
-            profile=contour_profile,
-            interval=contour_interval,
+        contours.run(
+            dtm=dtm,
+            dtm_profile=dtm_profile,
             nodata=nodata,
+            manager=manager,
+            interval=contour_interval,
         )
 
     return res

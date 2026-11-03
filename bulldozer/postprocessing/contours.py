@@ -24,12 +24,12 @@ This module is used to generate contour maps.
 import ctypes as ct
 import ctypes.util
 import os
-import tempfile
 from pathlib import Path
 
 import numpy as np
 import rasterio
 
+from bulldozer.eomultiprocessing.bulldozer_manager import BulldozerContextManager
 from bulldozer.utils.bulldozer_logger import logger
 
 
@@ -73,13 +73,14 @@ def _gdal_api(gdal):
 
     return {
         "register": bind("GDALAllRegister", None),
-        "open": bind("GDALOpen", P, S, CI),
         "close": bind("GDALClose", None, P),
-        "band": bind("GDALGetRasterBand", P, P, CI),
-        "nodata": bind("GDALGetRasterNoDataValue", D, P, ct.POINTER(CI)),
-        "projection": bind("GDALGetProjectionRef", S, P),
         "driver": bind("GDALGetDriverByName", P, S),
         "create": bind("GDALCreate", P, P, S, CI, CI, CI, CI, P),
+        "add_band": bind("GDALAddBand", CI, P, CI, P),
+        "band": bind("GDALGetRasterBand", P, P, CI),
+        "set_transform": bind("GDALSetGeoTransform", CI, P, ct.POINTER(D)),
+        "set_projection": bind("GDALSetProjection", CI, P, S),
+        "set_nodata": bind("GDALSetRasterNoDataValue", CI, P, D),
         "layer": bind("GDALDatasetCreateLayer", P, P, S, P, CI, P),
         "field": bind("OGR_Fld_Create", P, S, CI),
         "destroy_field": bind("OGR_Fld_Destroy", None, P),
@@ -91,6 +92,9 @@ def _gdal_api(gdal):
 
 
 def get_gdal_data():
+    """
+    Locate the GDAL auxiliary data directory.
+    """
     rasterio_dir = Path(rasterio.__file__).resolve().parent
 
     candidates = [
@@ -108,6 +112,9 @@ def get_gdal_data():
 
 
 def configure_gdal_environment():
+    """
+    Configure the GDAL environment.
+    """
     # Avoid invalid empty thread configuration
     if os.environ.get("GDAL_NUM_THREADS") == "":
         os.environ.pop("GDAL_NUM_THREADS")
@@ -160,126 +167,200 @@ def generate_contours(
     api = _gdal_api(gdal)
     api["register"]()
 
-    # Rasterio writes the processed array to a temporary GeoTIFF.
-    # This ensures the contours use the modified DTM, not the
-    # original input raster.
-    with tempfile.TemporaryDirectory() as tmpdir:
-        temp_raster = Path(tmpdir) / "dtm_contour.tif"
+    height, width = dtm.shape
 
-        raster_profile = {
-            "driver": "GTiff",
-            "height": dtm.shape[0],
-            "width": dtm.shape[1],
-            "count": 1,
-            "dtype": "float32",
-            "crs": profile["crs"],
-            "transform": profile["transform"],
-            "nodata": nodata,
-        }
+    src_handle = None
+    dst_handle = None
+    srs_handle = None
+    success = False
+    output_created = False
 
-        with rasterio.open(temp_raster, "w", **raster_profile) as dst:
-            dst.write(dtm.astype(np.float32), 1)
+    try:
+        # Create an empty in-memory GDAL dataset.
+        mem_driver = api["driver"](b"MEM")
+        if not mem_driver:
+            raise RuntimeError("GDAL MEM driver unavailable")
 
-        src_handle = None
-        dst_handle = None
-        srs_handle = None
-        success = False
+        # GDT_Unknown = 0
+        src_handle = api["create"](
+            mem_driver,
+            b"",
+            width,
+            height,
+            0,
+            0,
+            None,
+        )
+
+        if not src_handle:
+            raise RuntimeError("Cannot create in-memory DTM")
+
+        # Attach the existing NumPy buffer directly to GDAL.
+        # GDAL does not own or copy this memory.
+        options = (
+            f"DATAPOINTER={dtm.ctypes.data}".encode("ascii"),
+            f"PIXELOFFSET={dtm.strides[1]}".encode("ascii"),
+            f"LINEOFFSET={dtm.strides[0]}".encode("ascii"),
+        )
+
+        # GDAL string list (char **), NULL-terminated.
+        option_list = (ct.c_char_p * (len(options) + 1))(
+            *options,
+            None,
+        )
+
+        # GDT_Float32 = 6
+        if (
+            api["add_band"](
+                src_handle,
+                6,
+                ct.cast(option_list, ct.c_void_p),
+            )
+            != 0
+        ):
+            raise RuntimeError("Cannot attach NumPy DTM to GDAL memory")
+
+        band = api["band"](src_handle, 1)
+        if not band:
+            raise RuntimeError("Cannot access DTM band")
+
+        # Set geotransform.
+        transform = profile["transform"]
+        geotransform = (ct.c_double * 6)(*transform.to_gdal())
+
+        if api["set_transform"](src_handle, geotransform) != 0:
+            raise RuntimeError("Cannot set DTM geotransform")
+
+        # Set projection.
+        crs = rasterio.crs.CRS.from_user_input(profile["crs"])
+        projection = crs.to_wkt().encode("utf-8")
+
+        if api["set_projection"](src_handle, projection) != 0:
+            raise RuntimeError("Cannot set DTM projection")
+
+        # Configure NoData.
+        if nodata is not None:
+            if api["set_nodata"](band, float(nodata)) != 0:
+                raise RuntimeError("Cannot set DTM NoData")
+
+        # Create spatial reference.
+        srs_handle = api["srs_create"](projection)
+        if not srs_handle:
+            raise RuntimeError("Invalid spatial reference")
+
+        # Create GeoPackage.
+        gpkg_driver = api["driver"](b"GPKG")
+        if not gpkg_driver:
+            raise RuntimeError("GPKG driver unavailable")
+
+        if output_path.exists():
+            output_path.unlink()
+
+        dst_handle = api["create"](
+            gpkg_driver,
+            os.fsencode(output_path),
+            0,
+            0,
+            0,
+            0,
+            None,
+        )
+
+        if not dst_handle:
+            raise RuntimeError("Cannot create GeoPackage")
+
+        output_created = True
+
+        # OGR wkbLineString = 2
+        layer = api["layer"](
+            dst_handle,
+            b"contours",
+            srs_handle,
+            2,
+            None,
+        )
+
+        if not layer:
+            raise RuntimeError("Cannot create contour layer")
+
+        # OGR OFTReal = 2
+        field = api["field"](b"elevation", 2)
+        if not field:
+            raise RuntimeError("Cannot create elevation field")
 
         try:
-            src_handle = api["open"](os.fsencode(temp_raster), 0)
-            if not src_handle:
-                raise RuntimeError("Cannot open temporary DTM")
-
-            band = api["band"](src_handle, 1)
-            if not band:
-                raise RuntimeError("Cannot access DTM band")
-
-            # Read NoData from the temporary raster
-            has_nodata = ct.c_int(0)
-            nodata_value = api["nodata"](band, ct.byref(has_nodata))
-
-            # Read spatial reference
-            projection = api["projection"](src_handle)
-            if not projection:
-                raise RuntimeError("DTM has no projection")
-
-            srs_handle = api["srs_create"](projection)
-            if not srs_handle:
-                raise RuntimeError("Invalid spatial reference")
-
-            # Create GeoPackage
-            driver = api["driver"](b"GPKG")
-            if not driver:
-                raise RuntimeError("GPKG driver unavailable")
-
-            if output_path.exists():
-                output_path.unlink()
-
-            dst_handle = api["create"](
-                driver,
-                os.fsencode(output_path),
-                0,
-                0,
-                0,
-                0,
-                None,
-            )
-            if not dst_handle:
-                raise RuntimeError("Cannot create GeoPackage")
-
-            # OGR wkbLineString = 2
-            layer = api["layer"](
-                dst_handle,
-                b"contours",
-                srs_handle,
-                2,
-                None,
-            )
-            if not layer:
-                raise RuntimeError("Cannot create contour layer")
-
-            # OGR OFTReal = 2
-            field = api["field"](b"elevation", 2)
-            if not field:
-                raise RuntimeError("Cannot create elevation field")
-
-            try:
-                if api["add_field"](layer, field, 1) != 0:
-                    raise RuntimeError("Cannot add elevation field")
-            finally:
-                api["destroy_field"](field)
-
-            # Generate contour lines.
-            # Elevation is stored in field index 0.
-            error = api["contour"](
-                band,
-                float(interval),
-                0.0,
-                0,
-                None,
-                int(bool(has_nodata.value)),
-                nodata_value if has_nodata.value else 0.0,
-                layer,
-                -1,
-                0,
-                None,
-                None,
-            )
-
-            if error != 0:
-                raise RuntimeError(f"GDALContourGenerate failed: {error}")
-
-            success = True
-
+            if api["add_field"](layer, field, 1) != 0:
+                raise RuntimeError("Cannot add elevation field")
         finally:
-            if dst_handle:
-                api["close"](dst_handle)
-            if srs_handle:
-                api["srs_destroy"](srs_handle)
-            if src_handle:
-                api["close"](src_handle)
+            api["destroy_field"](field)
 
-            if not success and output_path.exists():
-                output_path.unlink()
+        # Generate contour lines directly from NumPy memory.
+        # Elevation is stored in field index 0.
+        error = api["contour"](
+            band,
+            float(interval),
+            0.0,
+            0,
+            None,
+            int(nodata is not None),
+            float(nodata) if nodata is not None else 0.0,
+            layer,
+            -1,
+            0,
+            None,
+            None,
+        )
+
+        if error != 0:
+            raise RuntimeError(f"GDALContourGenerate failed: {error}")
+
+        success = True
+
+    finally:
+        # Close GDAL datasets before releasing NumPy memory.
+        if dst_handle:
+            api["close"](dst_handle)
+
+        if srs_handle:
+            api["srs_destroy"](srs_handle)
+
+        if src_handle:
+            api["close"](src_handle)
+
+        if not success and output_created and output_path.exists():
+            output_path.unlink()
 
     logger.info(f"Contour map generated: {output_path}")
+
+
+def run(
+    dtm: np.ndarray,
+    dtm_profile: dict,
+    nodata: float,
+    manager: BulldozerContextManager,
+    interval: float = 10.0,
+):
+    """
+    Generate contour lines from a processed DTM using GDAL.
+
+    Args:
+        dtm: DTM to process (numpy array).
+        dtm_profile: Profile of the input DTM.
+        nodata: DTM NoData value.
+        manager: Bulldozer context manager.
+        interval: Contour interval in elevation units.
+    """
+    logger.info("Contour map generation...")
+
+    contours_path = manager.get_path("contours.gpkg", "out")
+
+    # Generate contours directly from the processed DTM.
+    generate_contours(
+        dtm=dtm,
+        output_path=contours_path,
+        profile=dtm_profile,
+        interval=interval,
+        nodata=nodata,
+    )
+
+    logger.info(f"Contour map saved: {contours_path}")
