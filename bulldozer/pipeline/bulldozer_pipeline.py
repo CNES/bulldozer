@@ -282,7 +282,7 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
             postprocess_dict = {}
 
             if params["enforce_dtm_below_dsm"]:
-                dtm[:] = ensure_dtm_below_dsm(dsm, dtm, nodata_mask)
+                dtm[:] = ensure_dtm_below_dsm(dsm, dtm, nodata_mask, input_profile, manager)
                 postprocess_dict["dtm"] = dtm
 
             if params["generate_ndsm"]:

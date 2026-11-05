@@ -23,10 +23,15 @@ This module is used to apply postprocessing on DTM.
 
 import numpy as np
 
-from bulldozer.utils.bulldozer_logger import logger
+from bulldozer.eomultiprocessing.bulldozer_manager import BulldozerContextManager
+from bulldozer.utils.bulldozer_logger import Runtime, logger
+from bulldozer.utils.helper import ubyte_profile_1bit
 
 
-def ensure_dtm_below_dsm(dsm: np.ndarray, dtm: np.ndarray, nodata_mask: bool) -> np.ndarray:
+@Runtime
+def ensure_dtm_below_dsm(
+    dsm: np.ndarray, dtm: np.ndarray, nodata_mask: bool, dsm_profile: dict, manager: BulldozerContextManager
+) -> np.ndarray:
     """
     This method ensures that the DTM is lower than or equal to the DSM and returns the cleaned DTM
 
@@ -34,14 +39,20 @@ def ensure_dtm_below_dsm(dsm: np.ndarray, dtm: np.ndarray, nodata_mask: bool) ->
         dsm: input DSM.
         dtm: DTM to clean.
         nodata_mask: nodata mask.
-        nodata: DTM nodata value (if nan, the nodata is set to default value: -32768.0).
-        dsm: input DSM. (optional)
+        dsm_profile: Profile of the input DSM
 
     Returns:
         The cleaned DTM.
 
     """
     logger.info("Ensuring DTM <= DSM...")
+
+    if manager.dev_mode:
+        dsm_below_dtm_mask = (dsm < dtm) & ~nodata_mask
+        dsm_below_dtm_filename = "dsm_below_dtm_mask.tif"
+        dsm_below_dtm_profile = ubyte_profile_1bit(dsm_profile)
+        manager.write_tif(dsm_below_dtm_mask, dsm_below_dtm_filename, dsm_below_dtm_profile)
+
     np.minimum(dtm, dsm, out=dtm, where=~nodata_mask)
 
     return dtm
