@@ -45,6 +45,7 @@ from rasterio.enums import Resampling
 from scipy.ndimage import correlate, distance_transform_edt
 
 from bulldozer._version import __version__
+from bulldozer.eomultiprocessing.bulldozer_manager import BulldozerContextManager
 from bulldozer.utils.bulldozer_logger import Runtime, logger
 
 
@@ -381,7 +382,7 @@ def lonlat_grid(ax: matplotlib.axes.Axes, bounds: tuple[float, float, float, flo
 @Runtime
 def generate_preview(
     dtm_key: str | Path,
-    output_dir: str | Path,
+    manager: BulldozerContextManager,
     contours_path: str | Path = None,
     cmap: str = None,
     percentile_range: tuple[float, float] = (2.0, 98.0),
@@ -391,11 +392,12 @@ def generate_preview(
 
     Args:
         dtm_key: input DTM (path to file).
-        output_dir: output directory path.
+        manager: Bulldozer context manager.
         contours_path: associated contour map to the DTM.
         cmap: specific Matplotlib colormap, if None use the the default blue-yellow-red elevation palette.
         percentile_range: elevation clipping limits for the colormap.
     """
+    logger.info("Preview generation...")
     # Inputs parameters
     min_width = 160
     min_height = 160
@@ -412,7 +414,6 @@ def generate_preview(
         colormap = bulldozer_colormap()
     else:
         colormap = matplotlib.colormaps[cmap]
-    Path(output_dir).mkdir(parents=True, exist_ok=True)
 
     # Determines the DTM's read resolution based on the expected size of the final figure, then reads the raster directly at that reduced resolution
     with rasterio.open(Path(dtm_key)) as dtm_ds:
@@ -561,7 +562,7 @@ def generate_preview(
         color="#333333",
     )
 
-    output_path = Path(output_dir, "preview.png")
+    output_path = manager.get_path("preview.png", "out")
     try:
         fig.savefig(output_path, dpi=dpi, format="png", facecolor="white", bbox_inches="tight", pad_inches=0.12)
     finally:

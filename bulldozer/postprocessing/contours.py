@@ -30,7 +30,7 @@ import numpy as np
 import rasterio
 
 from bulldozer.eomultiprocessing.bulldozer_manager import BulldozerContextManager
-from bulldozer.utils.bulldozer_logger import logger
+from bulldozer.utils.bulldozer_logger import Runtime, logger
 
 
 def _load_gdal():
@@ -124,7 +124,7 @@ def configure_gdal_environment():
         os.environ["GDAL_DATA"] = get_gdal_data()
 
 
-def generate_contours(
+def generate_contours_method(
     dtm: np.ndarray,
     output_path: str | Path,
     profile: dict,
@@ -333,7 +333,8 @@ def generate_contours(
     logger.info(f"Contour map generated: {output_path}")
 
 
-def run(
+@Runtime
+def generate_contours(
     dtm: np.ndarray,
     dtm_profile: dict,
     nodata: float,
@@ -355,7 +356,7 @@ def run(
     contours_path = manager.get_path("contours.gpkg", "out")
 
     # Generate contours directly from the processed DTM.
-    generate_contours(
+    generate_contours_method(
         dtm=dtm,
         output_path=contours_path,
         profile=dtm_profile,
@@ -364,3 +365,5 @@ def run(
     )
 
     logger.info(f"Contour map saved: {contours_path}")
+
+    return contours_path
