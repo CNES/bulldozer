@@ -23,9 +23,10 @@ This module generates nDSM.
 
 import numpy as np
 
-from bulldozer.utils.bulldozer_logger import logger
+from bulldozer.utils.bulldozer_logger import Runtime, logger
 
 
+@Runtime
 def compute_ndsm(dsm: np.ndarray, dtm: np.ndarray, nodata_mask: bool, nodata: float) -> np.ndarray:
     """
     This method computes the nDSM.
