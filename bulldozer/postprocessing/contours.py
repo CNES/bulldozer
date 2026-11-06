@@ -53,7 +53,7 @@ def _load_gdal():
     if library:
         return ct.CDLL(library)
 
-    raise RuntimeError("GDAL native library not found")
+    logger.error("GDAL native library not found")
 
 
 def _gdal_api(gdal):
@@ -108,7 +108,7 @@ def get_gdal_data():
         if (path / "tms_NZTM2000.json").is_file():
             return str(path)
 
-    raise RuntimeError("GDAL_DATA directory not found")
+    logger.error("GDAL_DATA directory not found")
 
 
 def configure_gdal_environment():
@@ -145,19 +145,19 @@ def generate_contours_method(
     output_path = Path(output_path).resolve()
 
     if output_path.suffix.lower() != ".gpkg":
-        raise ValueError("Contour output must be a .gpkg file")
+        logger.error("Contour output must be a .gpkg file")
 
     if not np.isfinite(interval) or interval <= 0:
-        raise ValueError("Contour interval must be positive")
+        logger.error("Contour interval must be positive")
 
     if dtm.ndim != 2:
-        raise ValueError("DTM must be a 2D array")
+        logger.error("DTM must be a 2D array")
 
     if profile.get("transform") is None:
-        raise ValueError("Raster transform is required")
+        logger.error("Raster transform is required")
 
     if profile.get("crs") is None:
-        raise ValueError("Raster CRS is required")
+        logger.error("Raster CRS is required")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -179,7 +179,7 @@ def generate_contours_method(
         # Create an empty in-memory GDAL dataset.
         mem_driver = api["driver"](b"MEM")
         if not mem_driver:
-            raise RuntimeError("GDAL MEM driver unavailable")
+            logger.error("GDAL MEM driver unavailable")
 
         # GDT_Unknown = 0
         src_handle = api["create"](
@@ -193,7 +193,7 @@ def generate_contours_method(
         )
 
         if not src_handle:
-            raise RuntimeError("Cannot create in-memory DTM")
+            logger.error("Cannot create in-memory DTM")
 
         # Attach the existing NumPy buffer directly to GDAL.
         # GDAL does not own or copy this memory.
@@ -218,40 +218,40 @@ def generate_contours_method(
             )
             != 0
         ):
-            raise RuntimeError("Cannot attach NumPy DTM to GDAL memory")
+            logger.error("Cannot attach NumPy DTM to GDAL memory")
 
         band = api["band"](src_handle, 1)
         if not band:
-            raise RuntimeError("Cannot access DTM band")
+            logger.error("Cannot access DTM band")
 
         # Set geotransform.
         transform = profile["transform"]
         geotransform = (ct.c_double * 6)(*transform.to_gdal())
 
         if api["set_transform"](src_handle, geotransform) != 0:
-            raise RuntimeError("Cannot set DTM geotransform")
+            logger.error("Cannot set DTM geotransform")
 
         # Set projection.
         crs = rasterio.crs.CRS.from_user_input(profile["crs"])
         projection = crs.to_wkt().encode("utf-8")
 
         if api["set_projection"](src_handle, projection) != 0:
-            raise RuntimeError("Cannot set DTM projection")
+            logger.error("Cannot set DTM projection")
 
         # Configure NoData.
         if nodata is not None:
             if api["set_nodata"](band, float(nodata)) != 0:
-                raise RuntimeError("Cannot set DTM NoData")
+                logger.error("Cannot set DTM NoData")
 
         # Create spatial reference.
         srs_handle = api["srs_create"](projection)
         if not srs_handle:
-            raise RuntimeError("Invalid spatial reference")
+            logger.error("Invalid spatial reference")
 
         # Create GeoPackage.
         gpkg_driver = api["driver"](b"GPKG")
         if not gpkg_driver:
-            raise RuntimeError("GPKG driver unavailable")
+            logger.error("GPKG driver unavailable")
 
         if output_path.exists():
             output_path.unlink()
@@ -267,7 +267,7 @@ def generate_contours_method(
         )
 
         if not dst_handle:
-            raise RuntimeError("Cannot create GeoPackage")
+            logger.error("Cannot create GeoPackage")
 
         output_created = True
 
@@ -281,16 +281,16 @@ def generate_contours_method(
         )
 
         if not layer:
-            raise RuntimeError("Cannot create contour layer")
+            logger.error("Cannot create contour layer")
 
         # OGR OFTReal = 2
         field = api["field"](b"elevation", 2)
         if not field:
-            raise RuntimeError("Cannot create elevation field")
+            logger.error("Cannot create elevation field")
 
         try:
             if api["add_field"](layer, field, 1) != 0:
-                raise RuntimeError("Cannot add elevation field")
+                logger.error("Cannot add elevation field")
         finally:
             api["destroy_field"](field)
 
@@ -312,7 +312,7 @@ def generate_contours_method(
         )
 
         if error != 0:
-            raise RuntimeError(f"GDALContourGenerate failed: {error}")
+            logger.error(f"GDALContourGenerate failed: {error}")
 
         success = True
 
