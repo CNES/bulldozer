@@ -138,10 +138,11 @@ bulldozer_pipeline_params = {
         BulldozerParam(
             name="contour_interval",
             alias="interval",
-            label="Contour interval",
-            description="Contour elevation interval.",
+            label="Contour interval (m)",
+            description="Contour elevation interval (in meter).",
             param_type=float,
             default_value=10.0,
+            value_label="<value>",
         ),
         BulldozerParam(
             name="max_object_size",
