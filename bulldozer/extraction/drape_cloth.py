@@ -69,9 +69,13 @@ def apply_first_tension(
     ground_mask: np.ndarray | None = None,
 ) -> np.ndarray:
     dtm = dsm.copy()
-    # Prevent unhook from hills
+    # preallocate a buffer for the uniform filter
+    buf = np.empty_like(dtm)
+
     for _ in tqdm(range(prevent_unhook_iter), desc="Prevent unhook from hills..."):
-        dtm = scipy.ndimage.uniform_filter(dtm, size=3)
+        # filter into buffer, then swap
+        scipy.ndimage.uniform_filter(dtm, size=3, output=buf)
+        dtm, buf = buf, dtm
         if ground_mask is not None:
             dtm[ground_mask > 0] = dsm[ground_mask > 0]
 
@@ -80,7 +84,8 @@ def apply_first_tension(
 
 def upsample(dtm: np.ndarray, filled_dsm: np.ndarray) -> np.ndarray:
     """Dezoom and upsample input DTM."""
-    next_dtm = np.zeros(filled_dsm.shape, dtype=dtm.dtype)
+    # use empty: all entries are overwritten below
+    next_dtm = np.empty(filled_dsm.shape, dtype=dtm.dtype)
 
     # Adjust the slicing for odd row count
     if next_dtm.shape[0] % 2 == 1:
@@ -112,12 +117,18 @@ def drape_cloth_filter_gradient(
     step_scale: float,
 ) -> np.ndarray:
     """Filter DTM with drape cloth gradient."""
-    grad = np.abs(np.gradient(dtm))
+    # gradient magnitude (absolute)
+    grad0, grad1 = np.gradient(dtm)
+    np.abs(grad0, out=grad0)
+    np.abs(grad1, out=grad1)
 
-    step = np.maximum(grad[0, :, :], grad[1, :, :]) * step_scale
-    step[:] = scipy.ndimage.maximum_filter(step, 5)
+    # preallocate step buffer
+    step = np.empty_like(dtm)
+    np.maximum(grad0, grad1, out=step)
+    step *= step_scale
+    scipy.ndimage.maximum_filter(step, size=5, output=step)
 
-    del grad
+    del grad0, grad1
 
     for _i in range(num_outer_iterations):
         dtm += step
@@ -131,7 +142,7 @@ def drape_cloth_filter_gradient(
             np.minimum(dtm, dsm, out=dtm)
 
             # apply spring tension forces (blur the DTM)
-            dtm[:] = scipy.ndimage.uniform_filter(dtm, size=3)
+            scipy.ndimage.uniform_filter(dtm, size=3, output=dtm)
 
     # One final intersection check
     if predicted_anchors is not None:
