@@ -25,6 +25,7 @@ import ctypes as ct
 import ctypes.util
 import os
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import rasterio
@@ -33,7 +34,7 @@ from bulldozer.eomultiprocessing.bulldozer_manager import BulldozerContextManage
 from bulldozer.utils.bulldozer_logger import Runtime, logger
 
 
-def _load_gdal():
+def _load_gdal() -> ct.CDLL:
     """
     Load the native GDAL library, preferring Rasterio's GDAL.
     """
@@ -56,7 +57,7 @@ def _load_gdal():
     logger.error("GDAL native library not found")
 
 
-def _gdal_api(gdal):
+def _gdal_api(gdal: ct.CDLL) -> dict[str, Any]:
     """
     Configure ctypes signatures for the GDAL/OGR C API.
     """
@@ -65,7 +66,7 @@ def _gdal_api(gdal):
     D = ct.c_double
     S = ct.c_char_p
 
-    def bind(name, restype, *argtypes):
+    def bind(name: str, restype: Any, *argtypes: Any) -> Any:
         func = getattr(gdal, name)
         func.restype = restype
         func.argtypes = list(argtypes)
@@ -91,7 +92,7 @@ def _gdal_api(gdal):
     }
 
 
-def get_gdal_data():
+def get_gdal_data() -> str:
     """
     Locate the GDAL auxiliary data directory.
     """
@@ -111,7 +112,7 @@ def get_gdal_data():
     logger.error("GDAL_DATA directory not found")
 
 
-def configure_gdal_environment():
+def configure_gdal_environment() -> None:
     """
     Configure the GDAL environment.
     """
@@ -130,7 +131,7 @@ def generate_contours_method(
     profile: dict,
     interval: float = 10.0,
     nodata: float | None = None,
-) -> str:
+) -> None:
     """
     Generate contour lines from a DTM using native GDAL ctypes.
 
@@ -340,7 +341,7 @@ def generate_contours(
     nodata: float,
     manager: BulldozerContextManager,
     interval: float = 10.0,
-):
+) -> str:
     """
     Generate contour lines from a processed DTM using GDAL.
 

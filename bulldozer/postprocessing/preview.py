@@ -74,7 +74,7 @@ def compute_hillshade(
     azimuth: float = 315.0,
     altitude: float = 45.0,
     z_factor: float = 1.0,
-    cell_size=1.0,
+    cell_size: float | tuple[float, float] = 1.0,
 ) -> np.ndarray:
     """
     Compute hillshade illumination in [0, 1] using Horn gradients.
@@ -235,7 +235,7 @@ def north_arrow(ax: matplotlib.axes.Axes, crs: rasterio.crs.CRS, x: float, y: fl
     )
 
 
-def north_angle(crs, x, y):
+def north_angle(crs: rasterio.crs.CRS, x: float, y: float) -> float:
     """Estimate clockwise angle from grid north to true north."""
     to_geo = Transformer.from_crs(crs, 4326, always_xy=True)
     to_grid = Transformer.from_crs(4326, crs, always_xy=True)
@@ -246,7 +246,7 @@ def north_angle(crs, x, y):
     return math.degrees(math.atan2(x2 - x, y2 - y))
 
 
-def _north_arrow(ax, angle=0):
+def _north_arrow(ax: matplotlib.axes.Axes, angle: float = 0) -> None:
     """Draw a small true-north arrow."""
     trans = (
         Affine2D().rotate_deg(-angle).scale(0.6)
@@ -383,8 +383,8 @@ def lonlat_grid(ax: matplotlib.axes.Axes, bounds: tuple[float, float, float, flo
 def generate_preview(
     dtm_key: str | Path,
     manager: BulldozerContextManager,
-    contours_path: str | Path = None,
-    cmap: str = None,
+    contours_path: str | Path | None = None,
+    cmap: str | None = None,
     percentile_range: tuple[float, float] = (2.0, 98.0),
 ) -> None:
     """
