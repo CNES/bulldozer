@@ -219,7 +219,7 @@ def fill_dsm(
             # proportional to the image size
             filled_dsm_downsampled = zoom(filled_dsm, 1 / (dezoom_factor**dezoom_level), order=1, mode="nearest")
             # Putting back nodata values
-            filled_dsm_downsampled = np.where(np.isnan(filled_dsm_downsampled), nodata, filled_dsm_downsampled)
+            np.copyto(filled_dsm_downsampled, nodata, where=np.isnan(filled_dsm_downsampled))
 
             # Creating new profile for downsampled data
             downsampled_profile = downsample_profile(profile=dsm_profile, factor=dezoom_factor**dezoom_level)
@@ -300,14 +300,14 @@ def fill_dsm(
             scale_x = filled_dsm.shape[1] / filled_dsm_downsampled.shape[1]
             filled_dsm_downsampled = zoom(filled_dsm_downsampled, (scale_y, scale_x), order=1, mode="nearest")
 
-            filled_dsm[:] = np.where(remaining_nodata == 1, filled_dsm_downsampled, filled_dsm)
+            np.copyto(filled_dsm, filled_dsm_downsampled, where=remaining_nodata)
             del filled_dsm_downsampled
 
             remaining_nodata[:] = (np.isnan(filled_dsm)) & (border_nodata_mask == 0)
 
             has_nodata = np.any(remaining_nodata)
 
-            filled_dsm[:] = np.where(np.isnan(filled_dsm), nodata, filled_dsm)
+            np.copyto(filled_dsm, nodata, where=np.isnan(filled_dsm))
 
             if downsample:
                 dezoom_level += 1
