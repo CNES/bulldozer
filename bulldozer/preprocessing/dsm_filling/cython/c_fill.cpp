@@ -23,7 +23,6 @@ namespace bulldozer {
                           unsigned char * borderNodataMask,
                           int dsmHeight,
                           int dsmWidth,
-                          float nodataValue,
                           int numIterations) {
 
         double diagWeight = 1 / sqrt(2);
@@ -39,7 +38,7 @@ namespace bulldozer {
             for (int j = 0; j < dsmWidth; ++j) {
                 int idx = i * dsmWidth + j;
 
-                invMask[idx] = (dsm[idx] == nodataValue) ? 1 : 0;
+                invMask[idx] = (std::isnan(dsm[idx])) ? 1 : 0;
                 
                 if (borderNodataMask && borderNodataMask[idx] == 1) {
                     invMask[idx] = 0;
@@ -61,14 +60,14 @@ namespace bulldozer {
                         ++toCorrect;
                         
                         // Neighborhood checks
-                        goods[0] = (i>0 && j>0) && (invMask[idx - dsmWidth - 1] == 0 && dsm[idx - dsmWidth - 1] != nodataValue);
-                        goods[1] = (i>0) && (invMask[idx - dsmWidth] == 0 && dsm[idx - dsmWidth] != nodataValue);
-                        goods[2] = (i>0 && j<dsmWidth-1) && (invMask[idx - dsmWidth + 1] == 0 && dsm[idx - dsmWidth + 1] != nodataValue);
-                        goods[3] = (j>0) && (invMask[idx - 1] == 0 && dsm[idx - 1] != nodataValue);
-                        goods[4] = (j<dsmWidth-1) && (invMask[idx + 1] == 0 && dsm[idx + 1] != nodataValue);
-                        goods[5] = (j>0 && i<dsmHeight-1) && (invMask[idx + dsmWidth - 1] == 0 && dsm[idx + dsmWidth - 1] != nodataValue);
-                        goods[6] = (i<dsmHeight-1) && (invMask[idx + dsmWidth] == 0 && dsm[idx + dsmWidth] != nodataValue);
-                        goods[7] = (i<dsmHeight-1 && j<dsmWidth-1) && (invMask[idx + dsmWidth + 1] == 0 && dsm[idx + dsmWidth + 1] != nodataValue);
+                        goods[0] = (i>0 && j>0) && (invMask[idx - dsmWidth - 1] == 0 && !std::isnan(dsm[idx - dsmWidth - 1]));
+                        goods[1] = (i>0) && (invMask[idx - dsmWidth] == 0 && !std::isnan(dsm[idx - dsmWidth]));
+                        goods[2] = (i>0 && j<dsmWidth-1) && (invMask[idx - dsmWidth + 1] == 0 && !std::isnan(dsm[idx - dsmWidth + 1]));
+                        goods[3] = (j>0) && (invMask[idx - 1] == 0 && !std::isnan(dsm[idx - 1]));
+                        goods[4] = (j<dsmWidth-1) && (invMask[idx + 1] == 0 && !std::isnan(dsm[idx + 1]));
+                        goods[5] = (j>0 && i<dsmHeight-1) && (invMask[idx + dsmWidth - 1] == 0 && !std::isnan(dsm[idx + dsmWidth - 1]));
+                        goods[6] = (i<dsmHeight-1) && (invMask[idx + dsmWidth] == 0 && !std::isnan(dsm[idx + dsmWidth]));
+                        goods[7] = (i<dsmHeight-1 && j<dsmWidth-1) && (invMask[idx + dsmWidth + 1] == 0 && !std::isnan(dsm[idx + dsmWidth + 1]));
                         
                         int goodNeighbor = goods[0] + goods[1] + goods[2] + goods[3] + goods[4] + goods[5] + goods[6] + goods[7];
 

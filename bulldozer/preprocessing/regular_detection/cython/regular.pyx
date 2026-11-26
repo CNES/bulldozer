@@ -35,8 +35,7 @@ cdef extern from "c_regular.h" namespace "bulldozer":
 							  unsigned char *,
 							  unsigned int,
 							  unsigned int,
-							  float, 
-                              float)
+							  float)
 
 
 # End PXD
@@ -51,15 +50,13 @@ cdef class PyRegularAreas:
 
     def build_regular_mask(self, 
                            dsm_strip : np.array, 
-                           slope_threshold : float, 
-                           nodata_value : float) -> np.array:
+                           slope_threshold : float) -> np.array:
         """ 
         This method detects regular areas using average slope from the 8 neighbors.
 
         Args:
             dsm_strip: part of the DSM analyzed.
             slope_threshold: if the average slope is lower than this threshold then it's considered as a regular area.
-            nodata_value: nodata value.
         Return:
             mask of the regular / disturbed areas.
         """
@@ -68,7 +65,7 @@ cdef class PyRegularAreas:
         # Ouput mask that will be filled by the C++ part
         cdef unsigned char[::1] regular_mask_memview = np_as_contiguous_array(np.zeros((dsm_strip.shape[0] * dsm_strip.shape[1]), dtype=np.uint8))
         # Regular detection
-        buildRegularMask(&dsm_memview[0], &regular_mask_memview[0], dsm_strip.shape[0], dsm_strip.shape[1], slope_threshold, nodata_value)
+        buildRegularMask(&dsm_memview[0], &regular_mask_memview[0], dsm_strip.shape[0], dsm_strip.shape[1], slope_threshold)
         # Reshape the output mask. From array to matrix corresponding to the input DSM strip shape
         return np.asarray(regular_mask_memview).reshape(dsm_strip.shape[0], dsm_strip.shape[1])
     

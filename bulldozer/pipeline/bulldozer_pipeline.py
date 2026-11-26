@@ -27,6 +27,7 @@ import multiprocessing
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import argcomplete
 import numpy as np
@@ -37,8 +38,8 @@ import yaml
 import bulldozer.extraction.drape_cloth as dtm_extraction
 from bulldozer._version import __version__
 from bulldozer.eomultiprocessing.bulldozer_manager import BulldozerContextManager
-from bulldozer.eomultiprocessing.utils import read, read_and_get_profile, write
-from bulldozer.pipeline.bulldozer_parameters import DEFAULT_NODATA, bulldozer_pipeline_params
+from bulldozer.eomultiprocessing.utils import get_profile, read, read_and_get_profile, write
+from bulldozer.pipeline.bulldozer_parameters import bulldozer_pipeline_params
 
 # Postprocessing steps of Bulldozer
 from bulldozer.postprocessing import fill_pits
@@ -57,7 +58,7 @@ from bulldozer.utils.config_parser import ConfigParser
 
 
 @Runtime
-def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
+def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
     """
     Main pipeline orchestrator.
 
@@ -112,47 +113,40 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
         yaml.dump(params, used_conf, sort_keys=False)
 
     with BulldozerContextManager(params, tile_mode=True) as manager:
-        # Open the input dsm that might be noisy and full of nodata...
-        dsm, input_profile = read_and_get_profile(params["dsm_path"])
-
-        # Nodata value handling
-        input_nodata = input_profile["nodata"]
-        if input_nodata is None:
+        # Open the input dsm that might be noisy and full of nodata and change nodata to nan...
+        if manager.in_memory:
+            dsm, input_profile = read_and_get_profile(params["dsm_path"])
+            # Nodata value handling
+            input_nodata = input_profile["nodata"]
             logger.debug(
-                "The provided nodata value is None. "
-                + f"Bulldozer will use its own nodata default value ({DEFAULT_NODATA}) "
-                + "during the pipeline run (Cython constraint)."
+                f"The provided nodata value is {input_nodata}. "
+                + "Bulldozer will use nan as nodata during the pipeline run."
             )
-            dsm[dsm == None] = DEFAULT_NODATA  # noqa: E711 pylint: disable=singleton-comparison
-            dsm = np.nan_to_num(dsm, copy=False, nan=DEFAULT_NODATA)
-            pipeline_nodata = DEFAULT_NODATA
-        elif np.isnan(input_nodata):
-            logger.debug(
-                "The provided nodata value is NaN. "
-                + f"Bulldozer will use its own nodata default value ({DEFAULT_NODATA}) "
-                + "during the pipeline run (Cython constraint)."
-            )
-            dsm = np.nan_to_num(dsm, copy=False, nan=DEFAULT_NODATA)
-            pipeline_nodata = DEFAULT_NODATA
+            if input_nodata is None or not np.isnan(input_nodata):
+                dsm[dsm == input_nodata] = np.nan
+            clean_dsm_key = dsm  # cleaned_dsm_key is a numpy array
+            del dsm
         else:
-            pipeline_nodata = input_nodata
-            logger.debug(f"Nodata retrieved and used in the pipeline: {pipeline_nodata}")
-
-        if manager.in_memory:  # cleaned_dsm_key is a numpy array
-            clean_dsm_key = dsm
-        else:  # we save cleaned dsm, cleaned_dsm_key is the path to the file
-            if pipeline_nodata == DEFAULT_NODATA:
+            input_profile = get_profile(params["dsm_path"])
+            # Nodata value handling
+            input_nodata = input_profile["nodata"]
+            if input_nodata is None or not np.isnan(input_nodata):
+                dsm = read(params["dsm_path"])
+                dsm[dsm == input_nodata] = np.nan
+                # we save the cleaned dsm, cleaned_dsm_key is the path to the file
                 clean_dsm_profile = input_profile.copy()
-                clean_dsm_profile["nodata"] = pipeline_nodata
+                clean_dsm_profile["nodata"] = np.nan
                 clean_dsm_key = manager.get_path("clean_dsm.tif", key=manager.tmp_key)
                 write(dsm, clean_dsm_key, clean_dsm_profile)
+                del dsm
             else:
-                clean_dsm_key = params["dsm_path"]
-        del dsm
+                clean_dsm_key = params["dsm_path"]  # cleaned_dsm_key is the path to the input dsm
+
+        pixel_size = abs(input_profile["transform"][0])
 
         # If the user doesn't provide an DSM altimetric accuracy, set it to default value: 2 * planimetric resolution
         if params["dsm_z_accuracy"] is None:
-            params["dsm_z_accuracy"] = 2 * input_profile["transform"][0]
+            params["dsm_z_accuracy"] = 2 * pixel_size
             logger.debug(
                 '"dsm_z_accuracy" parameter is null, used default value: '
                 + f"2*planimetric resolution ({params['dsm_z_accuracy']}m)."
@@ -162,7 +156,7 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
         # Take the maximum slope between the slope provided by the user (converted in meter) and the slope derived
         # from the altimetric dsm accuracy
         regular_slope: float = max(
-            float(params["max_ground_slope"]) * input_profile["transform"][0] / 100.0,
+            float(params["max_ground_slope"]) * pixel_size / 100.0,
             params["dsm_z_accuracy"],
         )
 
@@ -170,7 +164,6 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
             dsm_key=clean_dsm_key,
             dsm_profile=input_profile,
             regular_slope=regular_slope,
-            nodata=pipeline_nodata,
             max_object_size=params["max_object_size"],
             reg_filtering_iter=params["reg_filtering_iter"],
             manager=manager,
@@ -178,7 +171,7 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
 
         # Step 2: Detect inner and border nodata masks
         border_nodata_mask_key, inner_nodata_mask_path = border_detector.detect_border_nodata(
-            dsm_key=clean_dsm_key, dsm_profile=input_profile, nodata=pipeline_nodata, manager=manager
+            dsm_key=clean_dsm_key, dsm_profile=input_profile, manager=manager
         )
 
         # Step 3: Fill the input DSM and compute the uncertainties
@@ -187,7 +180,6 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
             regular_mask_key=regular_mask_key,
             border_nodata_mask_key=border_nodata_mask_key,
             dsm_profile=input_profile,
-            nodata=pipeline_nodata,
             max_object_size=params["max_object_size"],
             manager=manager,
         )
@@ -262,7 +254,7 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: int) -> None:
             logger.info("Postprocessing: Starting...")
             # Compute nodata mask
             nodata_mask = (
-                read(border_nodata_mask_key).astype(np.bool)
+                read(border_nodata_mask_key).astype(bool)
                 if isinstance(border_nodata_mask_key, str)
                 else border_nodata_mask_key
             )

@@ -31,7 +31,6 @@ namespace bulldozer
                           unsigned char * borderNodataMask,
                           int dsmHeight,
                           int dsmWidth,
-                          float nodataVal,
                           int numIterations);
 
 } // end of namespace bulldozer
