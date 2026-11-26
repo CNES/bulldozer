@@ -22,20 +22,19 @@ namespace bulldozer {
     void buildBorderNodataMask(float * dsm,
                                unsigned char * borderNodataMask,
                                unsigned int nbRows,
-                               unsigned int nbCols,
-                               float nodataValue) {
+                               unsigned int nbCols) {
 
         unsigned int col;
         for(unsigned int row = 0; row < nbRows; row++) {
             // extracts border nodata for the left side of the input DSM
             col = row * nbCols;
-            while(col < ((row * nbCols)-1 + nbCols) && dsm[col] == nodataValue){
+            while(col < ((row * nbCols)-1 + nbCols) && std::isnan(dsm[col])){
                 borderNodataMask[col] = true;
                 col++;
             }
             // extracts border nodata for the right side of the input DSM
             col = row * nbCols + nbCols - 1;
-            while(col > row * nbCols && dsm[col] == nodataValue){
+            while(col > row * nbCols && std::isnan(dsm[col])){
                 borderNodataMask[col] = true;
                 col--;
             }

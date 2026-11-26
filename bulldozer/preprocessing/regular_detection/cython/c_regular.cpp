@@ -23,8 +23,7 @@ namespace bulldozer {
 						  unsigned char * regularMask,
                           unsigned int nbRows,
                           unsigned int nbCols,
-                          float thresh,
-                          float nodataValue) {
+                          float thresh) {
 
 		const long int xSize = nbCols;
 		const long int ySize = nbRows;
@@ -48,7 +47,7 @@ namespace bulldozer {
 				sum = 0;
 				used = 0;
 
-				if (dsm[pos] != nodataValue) {
+				if (!std::isnan(dsm[pos])) {
 
 				    if (x == 0) {  // First column, no left neighbours
                         start_v = 3;
@@ -67,7 +66,7 @@ namespace bulldozer {
                             
                         if(posOff>=0 && posOff<xSize*ySize) {
                         
-                            if(dsm[posOff] != nodataValue) {
+                            if(!std::isnan(dsm[posOff])) {
                                 sum += std::fabs(dsm[posOff] - dsm[pos]);
                                 used++;
                             }

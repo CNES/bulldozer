@@ -27,9 +27,6 @@ from typing import Any
 
 from bulldozer.utils.bulldozer_argparse import EXPERT_PARAM_KEY, OPT_PARAM_KEY, REQ_PARAM_KEY
 
-# This value is used if the provided nodata value is None or NaN
-DEFAULT_NODATA = -32768.0
-
 
 class BulldozerParam:
     """

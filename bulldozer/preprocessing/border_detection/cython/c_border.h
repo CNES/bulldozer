@@ -19,6 +19,7 @@
  limitations under the License.*/
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <list>
@@ -32,8 +33,7 @@ namespace bulldozer
     void buildBorderNodataMask(float * dsm,
                                 unsigned char * borderNodataMask,
                                 unsigned int nbRows,
-                                unsigned int nbCols,
-                                float nodataValue);
+                                unsigned int nbCols);
 } // end of namespace bulldozer
 
 #endif

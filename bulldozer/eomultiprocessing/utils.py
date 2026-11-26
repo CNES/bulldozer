@@ -76,6 +76,15 @@ def read(img_path: str) -> np.ndarray:
     return data
 
 
+def get_profile(img_path: str) -> dict:
+    """Get profile of file with minimal GDAL cache"""
+    with rasterio.Env(GDAL_CACHEMAX=MAX_CACHE):
+        with rasterio.open(img_path, "r") as src:
+            input_profile = src.profile.copy()
+
+    return input_profile
+
+
 def read_and_get_profile(img_path: str) -> tuple[np.ndarray, dict]:
     """Read a file with minimal GDAL cache and also get its profile"""
     with rasterio.Env(GDAL_CACHEMAX=MAX_CACHE):

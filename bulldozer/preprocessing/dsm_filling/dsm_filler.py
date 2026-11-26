@@ -35,9 +35,7 @@ from bulldozer.utils.bulldozer_logger import Runtime, logger
 from bulldozer.utils.helper import downsample_profile
 
 
-def fill_dsm_method_with_border_mask(
-    dsm: np.ndarray, border_mask: np.ndarray, nodata: float, filling_iterations: float
-) -> np.ndarray:
+def fill_dsm_method_with_border_mask(dsm: np.ndarray, border_mask: np.ndarray, filling_iterations: float) -> np.ndarray:
     """
     This method is used in the main `fill_dsm_process`.
     It calls the Cython method to fill a DSM with a border nodata mask.
@@ -45,37 +43,31 @@ def fill_dsm_method_with_border_mask(
      Args:
         dsm: input DSM.
         border_mask: border nodata mask.
-        nodata: DSM nodata value (if nan, the nodata is set to -32768).
         filling_iterations: the number of iterations.
 
     Returns:
         regular areas mask.
     """
     fill_process = fill.PyFill()
-    dsm[:] = fill_process.iterative_filling(
-        dsm_strip=dsm, nodata_value=nodata, nb_it=filling_iterations, border_nodata_strip=border_mask
-    )
+    dsm[:] = fill_process.iterative_filling(dsm_strip=dsm, nb_it=filling_iterations, border_nodata_strip=border_mask)
 
     return dsm
 
 
-def fill_dsm_method(dsm: np.ndarray, nodata: float, filling_iterations: float) -> np.ndarray:
+def fill_dsm_method(dsm: np.ndarray, filling_iterations: float) -> np.ndarray:
     """
     This method is used in the main `fill_dsm_process`.
     It calls the Cython method to fill a DSM.
 
     Args:
         dsm: input DSM.
-        nodata: DSM nodata value (if nan, the nodata is set to -32768).
         filling_iterations: the number of iterations.
 
     Returns:
         regular areas mask.
     """
     fill_process = fill.PyFill()
-    dsm[:] = fill_process.iterative_filling(dsm_strip=dsm, nodata_value=nodata, nb_it=filling_iterations)
-    # Putting nan values instead of no data for the sampling function
-    dsm[dsm == nodata] = np.nan
+    dsm[:] = fill_process.iterative_filling(dsm_strip=dsm, nb_it=filling_iterations)
 
     return dsm
 
@@ -86,7 +78,6 @@ def fill_dsm(
     regular_mask_key: str | np.ndarray,
     border_nodata_mask_key: str | np.ndarray,
     dsm_profile: dict,
-    nodata: float,
     max_object_size: int,
     manager: BulldozerContextManager,
 ) -> str | np.ndarray:
@@ -98,7 +89,6 @@ def fill_dsm(
         regular_mask_key: regular mask (numpy array or path to file).
         border_nodata_mask_key: border nodata mask (numpy array or path to file).
         dsm_profile: input DSM profile.
-        nodata: DSM nodata value (if nan, the nodata is set to -32768).
         max_object_size: max object size
         manager: bulldozer context manager.
 
@@ -112,13 +102,13 @@ def fill_dsm(
         manager.add_out_directory(filling_dev, key=manager.tmp_key)
 
     filled_dsm_profile = dsm_profile.copy()
-    filled_dsm_profile.update({"driver": "GTiff", "interleave": "band", "nodata": nodata})
+    filled_dsm_profile.update({"driver": "GTiff", "interleave": "band", "nodata": np.nan})
 
     filled_dsm = read(dsm_key) if isinstance(dsm_key, str) else dsm_key
 
     # We're also filling the irregular areas
     regular_mask = read(regular_mask_key) if isinstance(regular_mask_key, str) else regular_mask_key
-    filled_dsm[regular_mask == 0] = nodata
+    filled_dsm[regular_mask == 0] = np.nan
     del regular_mask
 
     filled_dsm_with_regular_path = ""
@@ -153,7 +143,7 @@ def fill_dsm(
         read(border_nodata_mask_key) if isinstance(border_nodata_mask_key, str) else border_nodata_mask_key
     )
 
-    remaining_nodata = (filled_dsm == nodata) & (border_nodata_mask == 0)
+    remaining_nodata = (np.isnan(filled_dsm)) & (border_nodata_mask == 0)
 
     # if nodata areas are still in the DSM
     has_nodata = np.any(remaining_nodata)
@@ -189,7 +179,7 @@ def fill_dsm(
                 output_profiles=[filled_dsm_profile],
                 output_keys=[f"{filling_dev}/filled_dsm_{sampling}_level_0.tif"],
                 func=fill_dsm_method_with_border_mask,
-                func_parameters={"nodata": nodata, "filling_iterations": filling_iterations},
+                func_parameters={"filling_iterations": filling_iterations},
                 stable_margin=filling_iterations,
                 context_manager=manager,
                 debug=True,
@@ -199,7 +189,7 @@ def fill_dsm(
             del filled_dsm_key
 
             # Identifying the remaining inner no data areas
-            remaining_nodata[:] = (filled_dsm == nodata) & (border_nodata_mask == 0)
+            remaining_nodata[:] = (np.isnan(filled_dsm)) & (border_nodata_mask == 0)
 
             # if nodata areas are still in the DSM
             has_nodata = np.any(remaining_nodata)
@@ -210,16 +200,11 @@ def fill_dsm(
                 dezoom_level -= 1
 
         else:  # For every other level than 0 (with downsampling)
-            # Putting nan values instead of no data for the sampling function
-            filled_dsm[filled_dsm == nodata] = np.nan
-
             # Downsample the DSM to fill the large nodata areas.
             # The order is set to 1 because it's the only one that handle no data
             # The mode is set to nearest because it expands the image when zooming if the resampling factor is not
             # proportional to the image size
             filled_dsm_downsampled = zoom(filled_dsm, 1 / (dezoom_factor**dezoom_level), order=1, mode="nearest")
-            # Putting back nodata values
-            np.copyto(filled_dsm_downsampled, nodata, where=np.isnan(filled_dsm_downsampled))
 
             # Creating new profile for downsampled data
             downsampled_profile = downsample_profile(profile=dsm_profile, factor=dezoom_factor**dezoom_level)
@@ -281,7 +266,7 @@ def fill_dsm(
                 output_profiles=[downsampled_profile],
                 output_keys=[f"{filling_dev}/filled_dsm_{sampling}d_level_{dezoom_level}.tif"],
                 func=fill_dsm_method,
-                func_parameters={"nodata": nodata, "filling_iterations": filling_iterations},
+                func_parameters={"filling_iterations": filling_iterations},
                 stable_margin=filling_iterations,
                 context_manager=manager,
                 specific_tile_size=specific_tile_size,
@@ -306,8 +291,6 @@ def fill_dsm(
             remaining_nodata[:] = (np.isnan(filled_dsm)) & (border_nodata_mask == 0)
 
             has_nodata = np.any(remaining_nodata)
-
-            np.copyto(filled_dsm, nodata, where=np.isnan(filled_dsm))
 
             if downsample:
                 dezoom_level += 1

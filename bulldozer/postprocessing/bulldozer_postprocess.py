@@ -27,7 +27,7 @@ from bulldozer.eomultiprocessing.utils import read
 from bulldozer.utils.bulldozer_logger import Runtime, logger
 
 
-def ensure_dsm_below_dtm(dsm: np.ndarray, dtm: np.ndarray, nodata_mask: np.bool) -> np.ndarray:
+def ensure_dsm_below_dtm(dsm: np.ndarray, dtm: np.ndarray, nodata_mask: np.ndarray) -> np.ndarray:
     """
     This method ensures that the DTM is lower than or equal to the DSM and returns the cleaned DTM
 
@@ -48,7 +48,7 @@ def ensure_dsm_below_dtm(dsm: np.ndarray, dtm: np.ndarray, nodata_mask: np.bool)
     return dtm
 
 
-def compute_ndsm(dsm: np.ndarray, dtm: np.ndarray, nodata_mask: np.bool, nodata: float) -> np.ndarray:
+def compute_ndsm(dsm: np.ndarray, dtm: np.ndarray, nodata_mask: np.ndarray, nodata: float) -> np.ndarray:
     """
     This method computes the nDSM.
 
@@ -73,7 +73,7 @@ def compute_ndsm(dsm: np.ndarray, dtm: np.ndarray, nodata_mask: np.bool, nodata:
 def run_postprocess(
     dsm_key: np.ndarray | str,
     dtm_key: np.ndarray | str,
-    nodata_mask: np.bool,
+    nodata_mask: np.ndarray,
     nodata: float,
     check_below_dsm: bool = False,
     generate_ndsm: bool = False,
