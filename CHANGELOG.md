@@ -19,6 +19,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Added python notebook for each tutorial 
 - Added contour map with associated `generate_contour_map` and `contour_interval` Bulldozer options
 - Added preview rendering and its associated Bulldozer option `skip_preview` to ignore it
+- Added an upper bound to `max_object_size` based on the smallest spatial dimension of the input DSM.
 
 ### Changed
 - Switch the stacklevel in logger (function name instead of `__call__` in the logfile)
@@ -41,6 +42,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Added missing favicon in the documentation    
 - Added missing repository link in `installation` section of the documentation
 - Fixed broken lists in the whole documentation
+- Fixed a division-by-zero error causing Bulldozer to crash when the number of tiles was smaller than the number of workers.
 
 ---
 
