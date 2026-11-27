@@ -21,6 +21,7 @@
 #include <cmath>
 #include <memory>  
 #include <iostream>
+#include <cstring>
 
 /*
     This function is used to fill the inner nodata of the input DSM.
@@ -29,8 +30,8 @@ namespace bulldozer
 {
     void iterativeFilling(float * dsm,
                           unsigned char * borderNodataMask,
-                          int dsmHeight,
-                          int dsmWidth,
+                          unsigned int dsmHeight,
+                          unsigned int dsmWidth,
                           int numIterations);
 
 } // end of namespace bulldozer

@@ -223,7 +223,7 @@ def fill_dsm(
 
             else:
                 # The number of iteration is set to the maximum at the current resolution
-                # (we consider the max distance to reach with current resolution considering the diagional of the image)
+                # (we consider the max distance to reach with current resolution considering the diagonal of the image)
                 filling_iterations = int(
                     np.floor(
                         np.sqrt(filled_dsm.shape[0] ** 2 + filled_dsm.shape[1] ** 2) // dezoom_factor**dezoom_level
