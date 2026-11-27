@@ -23,6 +23,7 @@ This module aims to create a colored hillshade preview image.
 
 import math
 from pathlib import Path
+from typing import TypedDict
 
 import geopandas as gpd
 import matplotlib
@@ -36,7 +37,7 @@ from matplotlib import patheffects as pe
 from matplotlib import ticker as mticker
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.cm import ScalarMappable
-from matplotlib.colors import LinearSegmentedColormap, Normalize
+from matplotlib.colors import Colormap, LinearSegmentedColormap, Normalize
 from matplotlib.figure import Figure
 from matplotlib.transforms import Affine2D, ScaledTranslation
 from mpl_toolkits.axes_grid1 import make_axes_locatable
@@ -47,6 +48,14 @@ from scipy.ndimage import correlate, distance_transform_edt
 from bulldozer._version import __version__
 from bulldozer.eomultiprocessing.bulldozer_manager import BulldozerContextManager
 from bulldozer.utils.bulldozer_logger import Runtime, logger
+
+
+class AxeStyle(TypedDict):
+    color: str
+    alpha: float
+    linewidth: float
+    linestyle: str
+    zorder: int
 
 
 def bulldozer_colormap() -> LinearSegmentedColormap:
@@ -74,7 +83,7 @@ def compute_hillshade(
     azimuth: float = 315.0,
     altitude: float = 45.0,
     z_factor: float = 1.0,
-    cell_size: float | tuple[float, float] = 1.0,
+    cell_size: tuple[float, float] = (1.0, 1.0),
 ) -> np.ndarray:
     """
     Compute hillshade illumination in [0, 1] using Horn gradients.
@@ -95,10 +104,7 @@ def compute_hillshade(
     if not np.isfinite(azimuth) or not np.isfinite(altitude) or not 0 < altitude <= 90:
         logger.error(f"Invalid azimuth (here: {azimuth}) or altitude (here: {altitude})")
         raise ValueError("Invalid azimuth, altitude")
-    if np.ndim(cell_size) == 0:
-        cs_x = cs_y = float(cell_size)
-    else:
-        cs_x, cs_y = (float(c) for c in cell_size)
+    cs_x, cs_y = cell_size
 
     if invalid.any():
         # Fill with the nearest valid value
@@ -206,10 +212,11 @@ def north_arrow(ax: matplotlib.axes.Axes, crs: rasterio.crs.CRS, x: float, y: fl
         raise ValueError("Cannot estimate true north at this location.")
     x2, y2 = to_grid.transform(lon, lat + 0.001)
     angle = math.degrees(math.atan2(x2 - x, y2 - y))
+
     trans = (
         Affine2D().rotate_deg(-angle).scale(0.6)
         + ax.figure.dpi_scale_trans
-        + ScaledTranslation(0.90, 0.14, ax.transAxes)
+        + ScaledTranslation(0.90, 0.14, ax.transAxes)  # type: ignore[arg-type]
     )
     ax.add_patch(patches.Circle((0, 0), 0.5, transform=trans, facecolor=(1, 1, 1, 0.75), edgecolor="black", zorder=20))
     ax.add_patch(
@@ -251,7 +258,7 @@ def _north_arrow(ax: matplotlib.axes.Axes, angle: float = 0) -> None:
     trans = (
         Affine2D().rotate_deg(-angle).scale(0.6)
         + ax.figure.dpi_scale_trans
-        + ScaledTranslation(0.90, 0.14, ax.transAxes)
+        + ScaledTranslation(0.90, 0.14, ax.transAxes)  # type: ignore[arg-type]
     )
     ax.add_patch(patches.Circle((0, 0), 0.5, transform=trans, facecolor=(1, 1, 1, 0.75), edgecolor="black", zorder=20))
     ax.add_patch(
@@ -331,7 +338,8 @@ def lonlat_grid(ax: matplotlib.axes.Axes, bounds: tuple[float, float, float, flo
     lat_step = round_to_displayable_number((lat_max - lat_min) / 5)
     lats = np.linspace(lat_min, lat_max, 200)
     lons = np.linspace(lon_min, lon_max, 200)
-    style = dict(color="black", alpha=0.30, linewidth=0.45, linestyle=":", zorder=4)
+
+    style: AxeStyle = dict(color="black", alpha=0.30, linewidth=0.45, linestyle=":", zorder=4)
 
     meridians = np.arange(math.floor(lon_min / lon_step) * lon_step, lon_max + lon_step / 2, lon_step)
     for lon in meridians:
@@ -394,7 +402,7 @@ def generate_preview(
         dtm_key: input DTM (path to file).
         manager: Bulldozer context manager.
         contours_path: associated contour map to the DTM.
-        cmap: specific Matplotlib colormap, if None use the the default blue-yellow-red elevation palette.
+        cmap: specific Matplotlib colormap, if None use the default blue-yellow-red elevation palette.
         percentile_range: elevation clipping limits for the colormap.
     """
     logger.info("Preview generation...")
@@ -403,13 +411,11 @@ def generate_preview(
     min_height = 160
 
     # Inputs checks
-    if not 0 <= percentile_range[0] and percentile_range[0] < percentile_range[1] and percentile_range[1] <= 100:
+    if not (0 <= percentile_range[0] < percentile_range[1] <= 100):
         logger.error(f"'percentile_range' must satisfy 0 <= low < high <= 100. (here: {percentile_range})")
         raise ValueError("'percentile_range' must satisfy 0 <= low < high <= 100.")
-    if cmap is not None and not isinstance(cmap, str):
-        logger.error(f"'cmap' must be a Matplotlib colormap name or None (here: {cmap})")
-        raise TypeError("'cmap' must be a Matplotlib colormap name or None.")
-    colormap = bulldozer_colormap()
+
+    colormap: Colormap
     if cmap is None:
         colormap = bulldozer_colormap()
     else:
@@ -458,8 +464,8 @@ def generate_preview(
         raise ValueError("No valid elevation data in resampled DTM.")
 
     vmin, vmax = (float(v) for v in np.percentile(values, percentile_range))
-    cell_x = (right - left) / target_width
-    cell_y = (top - bottom) / target_height
+    cell_x = float((right - left) / target_width)
+    cell_y = float((top - bottom) / target_height)
     altitude = 45.0
     hillshade = compute_hillshade(
         valid_elevation, invalid, azimuth=315.0, altitude=altitude, cell_size=(cell_x, cell_y)
@@ -518,7 +524,7 @@ def generate_preview(
         tick_stop = math.floor(vmax / step) * step
         ticks = np.arange(tick_start, tick_stop + step * 0.5, step)
         if ticks.size >= 2:
-            colorbar.set_ticks(ticks)
+            colorbar.set_ticks(ticks.tolist())
             colorbar.set_ticklabels([f"{int(round(t))}" for t in ticks])
         else:
             colorbar.locator = mticker.MaxNLocator(nbins=6, steps=[1, 2, 5, 10])

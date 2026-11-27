@@ -40,7 +40,7 @@ def _load_gdal() -> ct.CDLL:
     """
     root = Path(rasterio.__file__).resolve().parent.parent
 
-    candidates = []
+    candidates: list[Path] = []
     for directory in (root / "rasterio.libs",):
         if directory.is_dir():
             for pattern in ("libgdal*.so*", "libgdal*.dylib", "*gdal*.dll"):
@@ -55,6 +55,7 @@ def _load_gdal() -> ct.CDLL:
         return ct.CDLL(library)
 
     logger.error("GDAL native library not found")
+    raise OSError("GDAL native library not found")
 
 
 def _gdal_api(gdal: ct.CDLL) -> dict[str, Any]:
@@ -110,6 +111,7 @@ def get_gdal_data() -> str:
             return str(path)
 
     logger.error("GDAL_DATA directory not found")
+    raise OSError("GDAL_DATA directory not found")
 
 
 def configure_gdal_environment() -> None:

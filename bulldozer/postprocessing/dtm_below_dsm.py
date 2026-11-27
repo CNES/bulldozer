@@ -30,7 +30,7 @@ from bulldozer.utils.helper import ubyte_profile_1bit
 
 @Runtime
 def ensure_dtm_below_dsm(
-    dsm: np.ndarray, dtm: np.ndarray, nodata_mask: bool, dsm_profile: dict, manager: BulldozerContextManager
+    dsm: np.ndarray, dtm: np.ndarray, nodata_mask: np.ndarray, dsm_profile: dict, manager: BulldozerContextManager
 ) -> np.ndarray:
     """
     This method ensures that the DTM is lower than or equal to the DSM and returns the cleaned DTM
