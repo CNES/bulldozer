@@ -95,7 +95,7 @@ def fill_dsm(
     Returns:
         the filled DSM and its profile
     """
-    filling_dev = "filling_DSM"
+    filling_dev = "filling_dsm"
     if manager.dev_mode:
         manager.add_out_directory(filling_dev, key=manager.debug_key)
     if not manager.in_memory:

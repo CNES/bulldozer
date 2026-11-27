@@ -4,13 +4,12 @@
 **Bulldozer, a DTM extraction tool that requires only a DSM as input.**
 
 [![pypi](https://img.shields.io/pypi/v/bulldozer-dtm?color=%2334D058&label=pypi)](https://pypi.org/project/bulldozer-dtm/)
-[![docker](https://badgen.net/docker/size/cnes/bulldozer?icon=docker&label=image%20size)](https://hub.docker.com/r/cnes/bulldozer)
-[![contributions welcome](https://img.shields.io/badge/contributions-welcome-orange.svg)](CONTRIBUTING.md)
+[![Python](https://img.shields.io/badge/python-v3.10+-blue.svg)](https://www.python.org/downloads/release/python-3100/)
 [![license](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-![Python >=3.10](https://img.shields.io/badge/python-3.10%2B-blue)
 [![Documentation](https://readthedocs.org/projects/bulldozer/badge/?version=stable)](https://bulldozer.readthedocs.io/?badge=stable)
+[![QGIS](https://img.shields.io/badge/qgis-%2393b023?&logo=qgis&logoColor=white)](https://github.com/CNES/bulldozer-qgis-plugin)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20326981.svg)](https://doi.org/10.5281/zenodo.20326981)
 [![CD](https://img.shields.io/github/actions/workflow/status/CNES/bulldozer/cd.yml?label=CD)](https://github.com/CNES/bulldozer/actions/workflows/cd.yml)</div>
-
 
 # 🌏Overview
 <div align="center">
@@ -39,14 +38,14 @@ You can install **Bulldozer** by running the following command:
 ```sh
 pip install bulldozer-dtm
 ```
-*For alternative installation methods, please refer to the [documentation](https://bulldozer.readthedocs.io/en/stable/installation.html).*
+*For alternative installation methods, please refer to the [documentation](https://bulldozer.readthedocs.io/en/stable/source/getting_started/installation/).*
 
 ### Requirements
 - Python ≥ 3.10
 
 ## ⚙️ Run **Bulldozer**
 
-As described in the [documentation](https://bulldozer.readthedocs.io/en/stable/run_bulldozer.html), there are many different ways to launch **Bulldozer**. Here are the three most popular:
+As described in the [documentation](https://bulldozer.readthedocs.io/en/stable/source/user_guide/how_to_run_bulldozer/), there are many different ways to launch **Bulldozer**. Here are the three most popular:
 
 1. Using the CLI *(Command Line Interface)* - Run the following command line after updating the parameters `input_dsm.tif` and `output_dir`:
 ```console
@@ -77,7 +76,7 @@ bulldozer conf/configuration_template.yaml
 docker pull cnes/bulldozer
 ```
 
-And you can run **Bulldozer** with the following command:
+And you can run **Bulldozer** through [Docker](https://bulldozer.readthedocs.io/en/stable/source/user_guide/bulldozer_docker/) with the following command:
 
 **Linux / macOS**
 ``` bash

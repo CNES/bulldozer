@@ -294,6 +294,8 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
             logger.info("Writing nDSM...")
             manager.write_tif(ndsm, "ndsm.tif", input_profile, key="out")
 
+        logger.info(f"DTM Extraction: Done. Result here: {manager.get_path(dtm_filename, key='out')}")
+
 
 def retrieve_params(config_path: str | Path | None = None, **kwargs: int) -> dict:
     """

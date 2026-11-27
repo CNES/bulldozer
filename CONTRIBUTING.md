@@ -28,6 +28,7 @@ It is always better to open a bug report early than to let a problem persist.
 Reporting bugs is a valuable way to contribute to the project.
 
 When reporting an issue, please include as much detail as possible:
+
 - The procedure used to set up the environment
 - The command line or Python function involved
 - The relevant output logs or error messages
@@ -45,6 +46,7 @@ make install
 ```
 
 This command will:
+
 - Create the `bulldozer_venv` virtual environment
 - Install **Bulldozer** in editable mode with development and documentation dependencies
 - Install and configure pre-commit hooks
@@ -73,6 +75,7 @@ We recommend opening your Pull Request as early as possible to make ongoing work
 If the work is not finished yet, prefix the MR title with `WIP:`.
 
 Each Pull Request must include:
+
 - A short and clear description of the proposed changes
 - A reference to the related issue, if applicable, using `Closes #xx`
 
@@ -127,6 +130,7 @@ make ruff-fix
 ### Code formatting
 
 Bulldozer uses **Ruff** as a unified tool for:
+
 - Code formatting
 - Import sorting
 - Linting
@@ -137,6 +141,7 @@ Ruff replaces multiple legacy tools (Black, isort, flake8, pylint).
 Configuration is centralized in `pyproject.toml`.
 
 Key rules:
+
 - Line length: **120**
 - Imports are automatically sorted
 - Code is automatically formatted
@@ -172,6 +177,7 @@ make check
 ## Coding guidelines
 
 Please follow these rules when contributing code:
+
 - Use explicit and meaningful variable and function names
 - Add comments when introducing non-trivial logic
 - Do **not** use `print()`. Use the Bulldozer internal logger
@@ -186,6 +192,7 @@ Please follow these rules when contributing code:
 Pull Requests are reviewed by the **Bulldozer steering committee.**  
 
 A Pull Request (PR) may be merged when:
+
 - The code has been reviewed and approved
 - All automated checks pass
 - The proposed changes are consistent with the project’s scope and quality standards
