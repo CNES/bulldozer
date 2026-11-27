@@ -4,6 +4,7 @@ This section describes a list of pre-processing steps that can be applied to **B
 
 - [Handle Point Cloud (PC) format DSM](#handle-point-cloud-pc-format-dsm)
 - [Manage the nodata value](#manage-the-nodata-value)
+- [Filter uncertain DSM points](#filter-uncertain-dsm-points)
 - [Update DSM resolution](#update-dsm-resolution)
 - [Change the DSM Coordinates Reference System (CRS)](#change-the-dsm-coordinate-reference-system-crs)
 
@@ -22,6 +23,7 @@ las2tif dsm.laz raster_format_dsm.tif
 Otherwise you can use tools such as [PDAL](https://pdal.org).  
 
 Ensure that:
+
 - The output raster has a consistent grid resolution
 - A proper `nodata` value is defined
 - The CRS is correctly assigned
@@ -50,6 +52,41 @@ with rasterio.open(input_dsm, "r+") as dataset:
 
 ---
 
+## Filter uncertain DSM points
+
+Some photogrammetric DSM generation tools, such as the CNES open-source tool [CARS](https://github.com/cnes/cars), can produce a correlator ambiguity map in addition to the DSM output.
+
+This ambiguity measure, ranging from [0;1], represents the uncertainty of the stereo-matching process when estimating correspondences between pixels in the left and right images. More details about this ambiguity metric are available in the related publication ([Sarrazin et al., 2021](https://isprs-archives.copernicus.org/articles/XLIII-B2-2021/383/2021/)).
+
+In the case of CARS, the ambiguity map can be generated as an [auxiliary output](https://cars.readthedocs.io/en/stable/configuration/output/configuration.html#).
+
+Since Bulldozer supports sparse DSM inputs, it is generally preferable to filter out points with high uncertainty, even if this removes a few valid pixels, rather than keeping potentially incorrect elevation measurements in the DSM.
+```python
+import rasterio
+
+input_dsm = "input_dsm.tif"
+input_confidence = "confidence_map.tif"
+output_dsm = "filtered_dsm.tif"
+
+confidence_threshold = 0.5
+
+with rasterio.open(input_dsm) as dsm_ds:
+    with rasterio.open(input_confidence) as conf_ds:
+        dsm = dsm_ds.read(1)
+        confidence = conf_ds.read(1)
+
+        dsm[confidence < confidence_threshold] = dsm_ds.nodata
+        profile = dsm_ds.profile
+
+with rasterio.open(output_dsm, "w", **profile) as dst:
+    dst.write(dsm, 1)
+```
+
+!!! warning
+Choosing a confidence threshold that is too strict may remove valid terrain information and increase DSM sparsity.
+
+---
+
 ## Update DSM resolution
 
 The resolution of the produced DTM is directly driven by the input DSM resolution.
@@ -61,6 +98,8 @@ Example using [gdalwarp](https://gdal.org/programs/gdalwarp.html) from the GDAL 
 ```sh
 gdalwarp -tr 30 30 -r bilinear input_dsm.tif resampled_dsm.tif
 ```
+
+---
 
 ### Choosing the resampling method
 

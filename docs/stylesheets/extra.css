@@ -60,3 +60,120 @@
     max-width: 150px !important;
     height: auto !important;
 }
+
+/* Header background color */
+.wy-side-nav-search,
+.wy-side-nav-search > a,
+.wy-nav-top {
+    background: #2b2b2b !important;
+    background-color: #2b2b2b !important;
+}
+
+/* ==========================================
+   Tabbed content styling
+   Read the Docs + pymdownx.tabbed
+   ========================================== */
+
+.tabbed-set {
+    display: flex;
+    flex-wrap: wrap;
+    position: relative;
+    margin: 1.5em 0 2em 0;
+}
+
+/* Hide radio buttons */
+.tabbed-set > input {
+    display: none;
+}
+
+/* Tab labels container */
+.tabbed-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    width: 100%;
+    border-bottom: 1px solid #cbd2da;
+    padding: 0 5px;
+}
+
+/* Individual tabs */
+.tabbed-labels > label {
+    display: block;
+    padding: 10px 18px;
+    margin: 0;
+    cursor: pointer;
+
+    background-color: #e9edf2;
+    color: #444;
+
+    border: 1px solid #cbd2da;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+
+    font-weight: 600;
+    font-size: 0.95em;
+
+    transition: background-color 0.2s ease,
+                color 0.2s ease;
+}
+
+/* Hover effect */
+.tabbed-labels > label:hover {
+    background-color: #d5e5f2;
+    color: #1c5d85;
+}
+
+/* Active tab */
+.tabbed-alternate input:nth-child(1):checked ~ .tabbed-labels > label:nth-child(1),
+.tabbed-alternate input:nth-child(2):checked ~ .tabbed-labels > label:nth-child(2) {
+    background-color: #67899f;
+    color: #ffffff;
+
+    border-color: #67899f;
+    border-bottom: 2px solid #ffffff;
+
+    position: relative;
+    margin-bottom: -2px;
+
+    font-weight: 700;
+}
+
+/* Tab content container */
+.tabbed-content {
+    width: 100%;
+    padding: 20px;
+
+    background-color: #ffffff;
+
+    border: 1px solid #cbd2da;
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+}
+
+/* Hide all tab contents */
+.tabbed-alternate .tabbed-block {
+    display: none;
+}
+
+/* Display selected tab content */
+.tabbed-alternate input:nth-child(1):checked ~ .tabbed-content > .tabbed-block:nth-child(1),
+.tabbed-alternate input:nth-child(2):checked ~ .tabbed-content > .tabbed-block:nth-child(2) {
+    display: block;
+}
+
+/* Responsive tabs */
+@media screen and (max-width: 600px) {
+    .tabbed-labels {
+        gap: 3px;
+        padding: 0;
+    }
+
+    .tabbed-labels > label {
+        padding: 8px 10px;
+        font-size: 0.85em;
+    }
+
+    .tabbed-content {
+        padding: 12px;
+    }
+}

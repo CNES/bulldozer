@@ -10,8 +10,7 @@ theme:
   hljs_languages:
     - yaml
     - python
-  logo: source/images/logo.png
-  favicon: source/images/logo_icon.ico
+  logo: source/images/square_logo_with_text.png
 
 markdown_extensions:
   - def_list                # Enables definition lists in Markdown. This allows you to associate terms with their definitions, which is useful for glossaries or parameter descriptions.
@@ -32,19 +31,22 @@ nav:
         - Prerequisite: source/user_guide/how_to_run_bulldozer.md 
         - Using CLI: source/user_guide/bulldozer_cli.md 
         - Using Python API: source/user_guide/bulldozer_python_api.md
+        - Using QGIS Plugin: source/user_guide/bulldozer_QGIS_plugin.md
         - Using Docker: source/user_guide/bulldozer_docker.md
-        - Bulldozer options: source/user_guide/bulldozer_options.md
-        - Bulldozer outputs: source/user_guide/bulldozer_outputs.md
-        - Input data preprocessing: source/user_guide/input_data_preprocessing.md 
+      - Bulldozer options: source/user_guide/bulldozer_options.md
+      - Bulldozer outputs: source/user_guide/bulldozer_outputs.md
+      - Input data preprocessing: source/user_guide/input_data_preprocessing.md 
+      - Frequently Asked Questions (FAQ): source/user_guide/faq.md 
     - Tutorials:
       - From LiDAR data to DTM: source/tutorials/from_lidar_to_dtm.md 
+      - From satellite data to DTM: source/tutorials/from_optical_satellite_data_to_dtm.md 
     - About:
       - Contributing: source/CONTRIBUTING.md
       - License: source/LICENSE.md
 extra:
   notebooks:
-    - source/tutorials/notebooks/From_Lidar_data_to_DTM.ipynb
-    - source/tutorials/notebooks/From_Satellites_data_to_DTM.ipynb
+    - source/tutorials/notebooks/from_lidar_data_to_dtm.ipynb
+    - source/tutorials/notebooks/from_optical_satellite_data_to_dtm.ipynb
 extra_css:
   - stylesheets/extra.css
 extra_javascript:

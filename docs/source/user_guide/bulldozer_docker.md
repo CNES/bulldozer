@@ -5,6 +5,7 @@
 You can use it either with a [configuration file](#usage-with-a-configuration-file) or with [direct parameters](#usage-with-direct-parameters).  
 
 This approach is particularly useful for:
+
 - Running Bulldozer without Python installation
 - Cloud or containerized workflows
 - HPC environments supporting containers (Docker / Apptainer)
@@ -22,6 +23,7 @@ docker pull cnes/bulldozer:latest
 ```
 
 This image contains:
+
 - Bulldozer
 - All required Python dependencies
 - The full CLI environment
@@ -59,6 +61,7 @@ docker run -v C:<absolute/path>:/data cnes/bulldozer:latest /data/<config>.yaml
 ### Important notes
 
 You must replace:
+
 - `<absolute/path>` with the absolute path to a directory on your system
 - `<config>.yaml` with your **Bulldozer** configuration file
 
@@ -145,6 +148,7 @@ The results products are listed in the [**Bulldozer** outputs](bulldozer_outputs
 ## Performance considerations
 
 When running Bulldozer in Docker:
+
 - Use `-workers` to control CPU usage.
 - Ensure sufficient RAM is available for large DSMs.
 - Use `-mtd mem` for faster processing on systems with sufficient RAM.

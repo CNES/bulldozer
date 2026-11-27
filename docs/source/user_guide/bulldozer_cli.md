@@ -65,8 +65,8 @@ bulldozer -dsm input_dsm.tif -out output_directory
 
 | Argument               | Description                      |
 |------------------------|----------------------------------|
-| `-dsm`, `--dsm_path`   | Path to the input DSM (GeoTIFF). |
-| `-out`, `--output_dir` | Output directory.                |
+| `-dsm`, `--dsm_path`   | Input DSM path.                  |
+| `-out`, `--output_dir` | Output directory path.           |
 
 ---
 
@@ -74,12 +74,14 @@ bulldozer -dsm input_dsm.tif -out output_directory
 
 | Argument                                              | Description                                        |
 |-------------------------------------------------------|----------------------------------------------------|
-| `-ndsm`, `--generate_ndsm`                            | Generate a Digital Height Model (nDSM = DSM − DTM). |
-| `-max_size <value>`, `--max_object_size <value>`      | Maximum size of foreground objects (meters).       |
-| `-ground <mask.tif>`, `--ground_mask_path <mask.tif>` | Path to a binary ground classification mask.       |
-| `-anchors`, `--activate_ground_anchors`               | Activate automatic ground anchor detection.        |
-| `-workers <value>`, `--nb_max_workers <value>`        | Maximum number of CPU cores to use.                |
-| `-dev`, `--developer_mode`                            | Keep intermediate processing results.              |
+| `-ndsm`, `--generate_ndsm`                            | Generate the Normalized Digital Surface Model (nDSM=DSM-DTM). |
+| `-contour`, `--generate_contour_map`                  | Generate the contour map of the Digital Terrain Model in output. |
+| `-interval <value>`, `--contour_interval <value>`     | Contour elevation interval (in meter).             |
+| `-max_size <value>`, `--max_object_size <value>`      | Foreground max object size (in meter).             |
+| `-ground <mask.tif>`, `--ground_mask_path <mask.tif>` | Path to the binary ground classification mask.     |
+| `-anchors`, `--activate_ground_anchors`               | Activate ground anchor detection (ground pre-detection). |
+| `-workers <value>`, `--nb_max_workers <value>`        | Max number of CPU core to use.                     |
+| `-dev`, `--developer_mode`                            | To keep the intermediate results.                  |
 
 ---
 
@@ -89,19 +91,21 @@ These optional parameters control internal algorithm behaviour and should be mod
 
 | Argument                                              | Description                                                                           |
 |-------------------------------------------------------|---------------------------------------------------------------------------------------|
-| `-mtd <value>`, `--method <value>`                    | Processing mode: `mem` (all in memory) or `no-mem` (write temporary results to disk). |
 | `-reg_it <value>`, `--reg_filtering_iter <value>`     | Number of regular mask filtering iterations.                                          |
-| `-dsm_z <value>`, `--dsm_z_accuracy <value>`          | Altimetric accuracy of the input DSM (meters). Default: 2 × DSM resolution.           |
-| `-max_slope <value>`, `--max_ground_slope <value>`    | Maximum expected terrain slope (%).                                                   |
+| `-skip_p`, `--skip_preview`                           | Skip the PNG preview rendering step.                                                  |
+| `-dsm_z <value>`, `--dsm_z_accuracy <value>`          | Altimetric height accuracy of the input DSM (m). If null, use the default value: 2*planimetric resolution. |
+| `-max_slope <value>`, `--max_ground_slope <value>`    | Maximum slope of the observed landscape terrain (%).                                  |
 | `-unhook_it <value>`, `--prevent_unhook_iter <value>` | Number of unhook iterations.                                                          |
 | `-outer <value>`, `--num_outer_iter <value>`          | Number of gravity step iterations.                                                    |
 | `-inner <value>`, `--num_inner_iter <value>`          | Number of tension iterations.                                                         |
-| `-context <value>`, `--mp_context <value>`            | Multiprocessing context (`spawn`, `fork`, or `forkserver`).                           |
+| `-context <value>`, `--mp_context <value>`            | To use a multiprocessing context among those available : `spawn`, `fork`, or `forkserver`. |
+| `-inter_write`, `--intermediate_write`                | To write intermediate results instead of keeping all in memory.                       |
+| `-below_dsm`, `--enforce_dtm_below_dsm`               | Ensure that DTM <= DSM even in noisy areas.                                           |
 
 ### Command with options example
 
 ```sh
-bulldozer -dsm input_dsm.tif -out results -ndsm -workers 8 -max_size 32 -mtd mem
+bulldozer -dsm input_dsm.tif -out results -ndsm -workers 8 -max_size 32
 ```
 
 ---
@@ -115,6 +119,4 @@ The results products are listed in the [**Bulldozer** outputs](bulldozer_outputs
 ## Performance considerations
 
 - Use `-workers` to control CPU usage.
-- Use `-mtd mem` for faster processing on systems with sufficient RAM.
-- Use `-mtd no-mem` for large DSMs or memory-constrained environments.
 - On HPC systems, ensure allocated CPU cores match the `-workers` value.

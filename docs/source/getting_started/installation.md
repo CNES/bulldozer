@@ -28,7 +28,7 @@ bulldozer --help
 ## Install from source (GitHub)
 
 Repository:
-https://github.com/CNES/bulldozer
+[https://github.com/CNES/bulldozer](https://github.com/CNES/bulldozer)
 
 ### Using the provided Makefile (recommended for developers)
 ```sh
@@ -38,7 +38,9 @@ cd bulldozer
 make install
 source bulldozer_venv/bin/activate
 ```
+
 This will:
+
 - Create a dedicated virtual environment (`bulldozer_venv`)
 - Install all runtime and development dependencies
 - Install pre-commit hooks
