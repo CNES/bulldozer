@@ -3,6 +3,7 @@
 ## Prerequisites
 
 Before running **Bulldozer**, ensure that your input data meets the following requirements:
+
 - The DSM is consistent and free from major artefacts.
 - `nodata` value is properly defined in the DSM metadata.
 - The Coordinate Reference System (CRS) is correctly specified in the DSM metadata.

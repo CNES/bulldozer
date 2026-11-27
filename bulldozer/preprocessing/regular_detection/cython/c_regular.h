@@ -34,8 +34,7 @@ namespace bulldozer
                           unsigned char * regularMask,
                           unsigned int nbRows,
                           unsigned int nbCols,
-                          float thresh,
-                          float nodataValue);
+                          float thresh);
 
 } // end of namespace bulldozer
 

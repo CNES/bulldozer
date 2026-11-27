@@ -5,13 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/).
 
-
 ---
 
 ## [Unreleased]
 
 ### Added
 - Added `used_conf.yaml` file in the output logs directory for reproducible reruns
+- Added section `Filter uncertain DSM points` in the documentation page `Input data preprocessing`
+- Added `CITATION.cff` file in repository
+- Added `from_optical_satellite_data_to_dtm` tutorial in the documentaiton
+- Added `bulldozer_QGIS_plugin` guide with associated images in the documentaiton
+- Added `FAQ` section in the documentaiton
+- Added python notebook for each tutorial 
 - Added contour map with associated `generate_contour_map` and `contour_interval` Bulldozer options
 - Added preview rendering and its associated Bulldozer option `skip_preview` to ignore it
 
@@ -19,17 +24,30 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Switch the stacklevel in logger (function name instead of `__call__` in the logfile)
 - Move Bulldozer logs to a new `logs` directory inside the output directory
 - Added CI/CD badge in the `README`
+- Removed the Docker and contributing badges from the `README` and added the Zenodo DOI and QGIS plugin badges
+- Updated `from_lidar_to_dtm` tutorial with Bulldozer new version 
+- Updated logo in the documentation homepage
+- Optimized `drape_cloth` module runtime with minors changes 
+- Optimized `fill_dsm` module runtime with C++ refactoring
+- Major refactoring of `Bulldozer outputs` and `Bulldozer options` sections in the documentation
+- Updated Makefile (new command and venv refactoring)
+- Added associated projects and documentation structure in the documentation homepage
 
 ### Fixed
 - Fixed the `clean_handlers` call in the main pipeline
-
+- Updated dead links in the `README` file
+- Removed typo in the `quick_start` section of the documentation
+- Added missing logger message at the end of the main pipeline
+- Added missing favicon in the documentation    
+- Added missing repository link in `installation` section of the documentation
+- Fixed broken lists in the whole documentation
 
 ---
 
 ## [1.3.1] - 2026-04-10
 
 ### Fixed
-- Added a finally block to ensure all active logger handlers are properly removed
+- Added a final block to ensure all active logger handlers are properly removed
 - Fixed readthedocs setup
 - Fixed cetificate issue in gitlab CI
 
@@ -55,6 +73,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Reduced memory usage by avoiding duplication and memory cache in workers
 - Refactored eomultiprocessing module for better MP context management and readability
 - Rename option `-dhm` by `-ndsm` and associated result product
+- Changed nodata handling during bulldozer run : use nan instead of a fixed default value
 
 ### Fixed
 - Cleaned changelog and switched to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format

@@ -27,9 +27,6 @@ from typing import Any
 
 from bulldozer.utils.bulldozer_argparse import EXPERT_PARAM_KEY, OPT_PARAM_KEY, REQ_PARAM_KEY
 
-# This value is used if the provided nodata value is None or NaN
-DEFAULT_NODATA = -32768.0
-
 
 class BulldozerParam:
     """
@@ -123,7 +120,7 @@ bulldozer_pipeline_params = {
             name="generate_ndsm",
             alias="ndsm",
             label="Generate nDSM",
-            description="Generate the Normalized Digital Surface Model (nDSM=DSM-DTM).",
+            description="Generate the normalized Digital Surface Model (nDSM=DSM-DTM).",
             param_type=bool,
             default_value=False,
         ),
@@ -165,8 +162,8 @@ bulldozer_pipeline_params = {
         BulldozerParam(
             name="activate_ground_anchors",
             alias="anchors",
-            label="Activate ground anchors",
-            description="Activate ground anchor detection (ground pre-detection).",
+            label="Enable automatic ground anchor detection",
+            description="Enable automatic ground anchor detection (ground pre-detection).",
             param_type=bool,
             default_value=False,
         ),
@@ -182,8 +179,8 @@ bulldozer_pipeline_params = {
         BulldozerParam(
             name="developer_mode",
             alias="dev",
-            label="Developper mode",
-            description="To keep the intermediate results.",
+            label="Developer mode",
+            description="Preserve additional intermediate processing results for debugging.",
             param_type=bool,
             default_value=False,
         ),
@@ -221,8 +218,8 @@ bulldozer_pipeline_params = {
         BulldozerParam(
             name="max_ground_slope",
             alias="max_slope",
-            label="Max ground slope (%%)",
-            description="Maximum slope of the observed landscape terrain (%%).",
+            label="Maximum expected terrain slope (%%)",
+            description="Maximum expected terrain slope (%%).",
             param_type=float,
             default_value=20.0,
             value_label="<value>",
@@ -231,7 +228,7 @@ bulldozer_pipeline_params = {
             name="prevent_unhook_iter",
             alias="unhook_it",
             label="Unhook iterations",
-            description="Number of unhook iterations.",
+            description="Number of iterations preventing terrain detachment from reliable ground locations.",
             param_type=int,
             default_value=10,
             value_label="<value>",
@@ -239,7 +236,7 @@ bulldozer_pipeline_params = {
         BulldozerParam(
             name="num_outer_iter",
             alias="outer",
-            label="Number of outer iterations",
+            label="Number of gravity step iterations",
             description="Number of gravity step iterations.",
             param_type=int,
             default_value=25,
@@ -249,7 +246,7 @@ bulldozer_pipeline_params = {
             name="num_inner_iter",
             alias="inner",
             label="Number of inner iterations",
-            description="Number of tension iterations.",
+            description="Number of inner iterations performed for each outer iteration.",
             param_type=int,
             default_value=5,
             value_label="<value>",
@@ -268,16 +265,16 @@ bulldozer_pipeline_params = {
         BulldozerParam(
             name="intermediate_write",
             alias="inter_write",
-            label="Write intermediate results",
-            description="To write intermediate results instead of keeping all in memory.",
+            label="Write intermediate processing products to disk",
+            description="Write intermediate processing products to disk instead of keeping all in memory.",
             param_type=bool,
             default_value=False,
         ),
         BulldozerParam(
             name="enforce_dtm_below_dsm",
             alias="below_dsm",
-            label="Ensure that DTM <= DSM",
-            description="Ensure that DTM <= DSm even in noisy areas.",
+            label="Enforce that DTM <= DSM",
+            description="Enforce that DTM <= DSM even in noisy areas.",
             param_type=bool,
             default_value=False,
         ),

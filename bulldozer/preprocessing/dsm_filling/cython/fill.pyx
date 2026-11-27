@@ -36,7 +36,6 @@ cdef extern from "c_fill.h" namespace "bulldozer":
                               unsigned char *,
                               int,
                               int,
-                              float,
                               int)
 
 
@@ -52,7 +51,6 @@ cdef class PyFill:
 
     def iterative_filling(self,
                           dsm_strip : np.array,
-                          nodata_value : float,
                           nb_it : int,
                           border_nodata_strip : np.array = None) -> np.array:
         """
@@ -61,7 +59,6 @@ cdef class PyFill:
         Args:
             dsm_strip: part of the DSM analyzed.
             disturbance_strip: part of the disturbance mask analyzed.
-            nodata_value: nodata value.
         Return:
             Filled DSM
         """
@@ -75,7 +72,7 @@ cdef class PyFill:
             border_nodata_mask_ptr = &border_nodata_mask_memview[0]
 
         # Iterative Filling
-        iterativeFilling(&dsm_memview[0], border_nodata_mask_ptr, dsm_strip.shape[0], dsm_strip.shape[1], nodata_value, nb_it)
+        iterativeFilling(&dsm_memview[0], border_nodata_mask_ptr, dsm_strip.shape[0], dsm_strip.shape[1], nb_it)
         # Reshape the output DSM. From array to matrix corresponding to the input DSM strip shape
         return np.asarray(dsm_memview).reshape(dsm_strip.shape[0], dsm_strip.shape[1])
 

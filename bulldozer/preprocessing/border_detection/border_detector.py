@@ -32,14 +32,13 @@ from bulldozer.utils.bulldozer_logger import Runtime, logger
 from bulldozer.utils.helper import ubyte_profile_1bit
 
 
-def border_nodata_filter(dsm: np.ndarray, nodata: float, do_transpose: bool = False) -> np.ndarray:
+def border_nodata_filter(dsm: np.ndarray, do_transpose: bool = False) -> np.ndarray:
     """
         This method is used in the main `detect_border_nodata` method.
         It calls the Cython method to extract border nodata along a vertical or horizontal axis.
 
     Args:
         dsm: input DSM.
-        nodata: DSM nodata value (if nan, the nodata is set to default value: -32768.0).
         do_transpose: axis for the detection (True: vertical or False: horizontal).
 
     Returns:
@@ -49,10 +48,10 @@ def border_nodata_filter(dsm: np.ndarray, nodata: float, do_transpose: bool = Fa
 
     if do_transpose:
         # Vertical border nodata detection case
-        border_nodata_mask = border_nodata.build_border_nodata_mask(dsm.T, nodata).T
+        border_nodata_mask = border_nodata.build_border_nodata_mask(dsm.T).T
     else:
         # Horizontal border nodata detection case
-        border_nodata_mask = border_nodata.build_border_nodata_mask(dsm, nodata)
+        border_nodata_mask = border_nodata.build_border_nodata_mask(dsm)
 
     return border_nodata_mask
 
@@ -61,7 +60,6 @@ def border_nodata_filter(dsm: np.ndarray, nodata: float, do_transpose: bool = Fa
 def detect_border_nodata(
     dsm_key: str | np.ndarray,
     dsm_profile: dict,
-    nodata: float,
     manager: BulldozerContextManager,
 ) -> tuple[str | np.ndarray, str]:
     """
@@ -72,7 +70,6 @@ def detect_border_nodata(
     Args:
         dsm_key: input DSM (numpy array or path to file).
         dsm_profile: profile of the input DSM.
-        nodata: DSM nodata value (if nan, the nodata is set to default value: -32768.0).
         manager: bulldozer context manager.
 
     Returns:
@@ -91,7 +88,7 @@ def detect_border_nodata(
         output_profiles=[nodata_mask_profile],
         output_keys=["hor_border_nodata_mask.tif"],
         func=border_nodata_filter,
-        func_parameters={"nodata": nodata, "do_transpose": False},
+        func_parameters={"do_transpose": False},
         context_manager=manager,
         stable_margin=0,
         tile_mode=False,
@@ -108,7 +105,7 @@ def detect_border_nodata(
         output_profiles=[nodata_mask_profile],
         output_keys=["ver_border_nodata_mask.tif"],
         func=border_nodata_filter,
-        func_parameters={"nodata": nodata, "do_transpose": True},
+        func_parameters={"do_transpose": True},
         context_manager=manager,
         stable_margin=0,
         tile_mode=False,
@@ -138,7 +135,7 @@ def detect_border_nodata(
     logger.info("Build Inner NoData Mask")
     dsm = read(dsm_key) if isinstance(dsm_key, str) else dsm_key
 
-    inner_nodata_mask = np.logical_and(np.logical_not(border_nodata_mask), dsm == nodata)
+    inner_nodata_mask = np.logical_and(np.logical_not(border_nodata_mask), np.isnan(dsm))
     inner_nodata_mask_path = manager.write_tif(inner_nodata_mask, "inner_nodata.tif", nodata_mask_profile, key="mask")
     del inner_nodata_mask
 

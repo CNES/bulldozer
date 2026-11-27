@@ -21,98 +21,156 @@ namespace bulldozer {
 
     void iterativeFilling(float * dsm,
                           unsigned char * borderNodataMask,
-                          int dsmHeight,
-                          int dsmWidth,
-                          float nodataValue,
+                          unsigned int dsmHeight,
+                          unsigned int dsmWidth,
                           int numIterations) {
 
-        double diagWeight = 1 / sqrt(2);
-        int corrected = 0, toCorrect = 0, nbPass = 0;
-        bool hasNoData = true;
+        const unsigned int xSize = dsmWidth;
+        const unsigned int ySize = dsmHeight;
+        const unsigned int xSizeWithMargin = xSize + 2;
+        const unsigned int ySizeWithMargin = ySize + 2;
+
         int nbgoodNeighbor = 3;
+        double diagWeight = 1 / sqrt(2);
 
-        std::unique_ptr<int[]> goods(new int[8]());
-        std::unique_ptr<unsigned char[]> invMask(new unsigned char[dsmHeight * dsmWidth]);
-        std::unique_ptr<double[]> weights(new double[8]);
+        std::ptrdiff_t position;
+        std::ptrdiff_t invMaskPosition;
+        std::ptrdiff_t neighborPosition;
+        std::ptrdiff_t invMaskNeighborPosition;
 
-        for (int i = 0; i < dsmHeight; ++i) {
-            for (int j = 0; j < dsmWidth; ++j) {
-                int idx = i * dsmWidth + j;
+        int corrected;
+        bool hasNoData;
+        int goodNeighbor;
+        double totalWeight;
+        double newValue;
 
-                invMask[idx] = (dsm[idx] == nodataValue) ? 1 : 0;
-                
-                if (borderNodataMask && borderNodataMask[idx] == 1) {
-                    invMask[idx] = 0;
+        // Create invMask with a margin of 1 with nodata to avoid border checks
+        std::unique_ptr<unsigned char[]> invMask(new unsigned char[ySizeWithMargin * xSizeWithMargin]);
+        // 0: border nodata or margin ; 1: to correct ; 2: corrected during the previous or current iteration ; 3: valid pixel in the input DSM
+        const char valueBorderNodata = 0;
+        const char valuePixelToCorrect = 1;
+        const char valuePixelJustCorrected = 2;
+        const char valueValidPixel = 3;
+
+        // Initialize invMask to 3
+        std::memset(invMask.get(), valueValidPixel, ySizeWithMargin * xSizeWithMargin);
+
+        // Update nodata pixels in invMask
+        if (borderNodataMask) {
+            // With a border nodata mask
+            for (long int y=0; y<ySize; y++) {
+                position = y * xSize;
+                for (long int x=0; x<xSize; x++, ++position) {
+
+                    if (borderNodataMask[position] == 1) {
+                        invMaskPosition = position + xSize + 2*(y+1) + 1;
+                        invMask[invMaskPosition] = valueBorderNodata;  // border nodata
+                    } else if (std::isnan(dsm[position])) {
+                        invMaskPosition = position + xSize + 2*(y+1) + 1;
+                        invMask[invMaskPosition] = valuePixelToCorrect;  // pixel to correct
+                    }
+                }
+            }
+        } else {
+            // Without a border nodata mask
+            for (long int y=0; y<ySize; y++) {
+                position = y * xSize;
+                for (long int x=0; x<xSize; x++, ++position) {
+
+                    if (std::isnan(dsm[position])) {
+                        invMaskPosition = position + xSize + 2*(y+1) + 1;
+                        invMask[invMaskPosition] = valuePixelToCorrect;  // pixel to correct
+                    }
                 }
             }
         }
 
+        // Initialize top and bottom margins
+        for (long int x=0; x<xSizeWithMargin; ++x) {
+            invMask[x] = valueBorderNodata;
+            invMask[(ySizeWithMargin - 1) * xSizeWithMargin + x] = valueBorderNodata;
+        }
+        // Initialize left and right margins
+        for (long int y=1; y<ySizeWithMargin-1; ++y) {
+            invMask[y * xSizeWithMargin] = valueBorderNodata;
+            invMask[(y + 1) * xSizeWithMargin - 1] = valueBorderNodata;
+        }
+
+        // Iterate over numIteration
         for (int k = 0; k < numIterations; ++k) {
-            toCorrect = 0;
             corrected = 0;
             hasNoData = false;
 
-            for (int i = 0; i < dsmHeight; ++i) {
-                for (int j = 0; j < dsmWidth; ++j) {
-                    int idx = i * dsmWidth + j;
+            for (long int y=1; y<=ySize; y++) {
+                invMaskPosition = y * xSizeWithMargin + 1;
+                for (long int x=1; x<=xSize; x++, ++invMaskPosition) {
 
-                    if (invMask[idx] == 1) {
+                    if (invMask[invMaskPosition] == valuePixelToCorrect) {
                         hasNoData = true;
-                        ++toCorrect;
-                        
-                        // Neighborhood checks
-                        goods[0] = (i>0 && j>0) && (invMask[idx - dsmWidth - 1] == 0 && dsm[idx - dsmWidth - 1] != nodataValue);
-                        goods[1] = (i>0) && (invMask[idx - dsmWidth] == 0 && dsm[idx - dsmWidth] != nodataValue);
-                        goods[2] = (i>0 && j<dsmWidth-1) && (invMask[idx - dsmWidth + 1] == 0 && dsm[idx - dsmWidth + 1] != nodataValue);
-                        goods[3] = (j>0) && (invMask[idx - 1] == 0 && dsm[idx - 1] != nodataValue);
-                        goods[4] = (j<dsmWidth-1) && (invMask[idx + 1] == 0 && dsm[idx + 1] != nodataValue);
-                        goods[5] = (j>0 && i<dsmHeight-1) && (invMask[idx + dsmWidth - 1] == 0 && dsm[idx + dsmWidth - 1] != nodataValue);
-                        goods[6] = (i<dsmHeight-1) && (invMask[idx + dsmWidth] == 0 && dsm[idx + dsmWidth] != nodataValue);
-                        goods[7] = (i<dsmHeight-1 && j<dsmWidth-1) && (invMask[idx + dsmWidth + 1] == 0 && dsm[idx + dsmWidth + 1] != nodataValue);
-                        
-                        int goodNeighbor = goods[0] + goods[1] + goods[2] + goods[3] + goods[4] + goods[5] + goods[6] + goods[7];
+                        goodNeighbor = 0;
+                        totalWeight = 0.0;
+                        newValue = 0.0;
 
+                        position = invMaskPosition - xSize - 2*y - 1;
+
+                        // upper neighbors
+                        invMaskNeighborPosition = invMaskPosition - xSizeWithMargin;
+                        neighborPosition = position - xSize;
+                        if (invMask[invMaskNeighborPosition - 1] == valueValidPixel) {
+                            ++goodNeighbor;
+                            totalWeight += diagWeight;
+                            newValue += diagWeight * dsm[neighborPosition - 1];
+                        }
+                        if (invMask[invMaskNeighborPosition] == valueValidPixel) {
+                            ++goodNeighbor;
+                            totalWeight += 1.0;
+                            newValue += 1.0 * dsm[neighborPosition];
+                        }
+                        if (invMask[invMaskNeighborPosition + 1] == valueValidPixel) {
+                            ++goodNeighbor;
+                            totalWeight += diagWeight;
+                            newValue += diagWeight * dsm[neighborPosition + 1];
+                        }
+                        // left neighbor
+                        if (invMask[invMaskPosition - 1] == valueValidPixel) {
+                            ++goodNeighbor;
+                            totalWeight += 1.0;
+                            newValue += 1.0 * dsm[position - 1];
+                        }
+                        // right neighbor
+                        if (invMask[invMaskPosition + 1] >= valuePixelJustCorrected) {
+                            ++goodNeighbor;
+                            totalWeight += 1.0;
+                            newValue += 1.0 * dsm[position + 1];
+                        }
+                        // below neighbors
+                        invMaskNeighborPosition = invMaskPosition + xSizeWithMargin;
+                        neighborPosition = position + xSize;
+                        if (invMask[invMaskNeighborPosition - 1] >= valuePixelJustCorrected) {
+                            ++goodNeighbor;
+                            totalWeight += diagWeight;
+                            newValue += diagWeight * dsm[neighborPosition - 1];
+                        }
+                        if (invMask[invMaskNeighborPosition] >= valuePixelJustCorrected) {
+                            ++goodNeighbor;
+                            totalWeight += 1.0;
+                            newValue += 1.0 * dsm[neighborPosition];
+                        }
+                        if (invMask[invMaskNeighborPosition + 1] >= valuePixelJustCorrected) {
+                            ++goodNeighbor;
+                            totalWeight += diagWeight;
+                            newValue += diagWeight * dsm[neighborPosition + 1];
+                        }
+
+                        // Check valid neighbors
                         if (goodNeighbor >= nbgoodNeighbor) {
                             ++corrected;
-
-                            weights[0] = goods[0] * diagWeight;
-                            weights[1] = goods[1];
-                            weights[2] = goods[2] * diagWeight;
-                            weights[3] = goods[3];
-                            weights[4] = goods[4];
-                            weights[5] = goods[5] * diagWeight;
-                            weights[6] = goods[6];
-                            weights[7] = goods[7] * diagWeight;
-
-                            double totalWeight = 0.0;
-                            double newValue = 0.0;
-
-                            if (goods[0]==1) newValue += weights[0] * dsm[idx - dsmWidth - 1];
-                            if (goods[1]==1) newValue += weights[1] * dsm[idx - dsmWidth];
-                            if (goods[2]==1) newValue += weights[2] * dsm[idx - dsmWidth + 1];
-                            if (goods[3]==1) newValue += weights[3] * dsm[idx - 1];
-                            if (goods[4]==1) newValue += weights[4] * dsm[idx + 1];
-                            if (goods[5]==1) newValue += weights[5] * dsm[idx + dsmWidth - 1];
-                            if (goods[6]==1) newValue += weights[6] * dsm[idx + dsmWidth];
-                            if (goods[7]==1) newValue += weights[7] * dsm[idx + dsmWidth + 1];
-
-                            totalWeight = weights[0] + weights[1] + weights[2] + weights[3] + weights[4] + weights[5] + weights[6] + weights[7];
-                            dsm[idx] = newValue / totalWeight;
-
-                            invMask[idx] = 2;
-                            
+                            dsm[position] = newValue / totalWeight;
+                            invMask[invMaskPosition] = valuePixelJustCorrected;
                         }
-                    }
-                }
-            }
-
-            for (int i = 0; i < dsmHeight; ++i) {
-                for (int j = 0; j < dsmWidth; ++j) {
-                    
-                    int idx = i * dsmWidth + j;
-                    
-                    if (invMask[idx] == 2) {
-                        invMask[idx] = 0;
+                    } else if (invMask[invMaskPosition] == valuePixelJustCorrected) {
+                        // Pixel corrected during the previous iteration
+                        invMask[invMaskPosition] = valueValidPixel;
                     }
                 }
             }
@@ -120,10 +178,7 @@ namespace bulldozer {
             if (!hasNoData || corrected == 0) {
                 break;
             }
-
-            ++nbPass;
         }
-
     }
 } // end of namespace bulldozer
 

@@ -32,7 +32,7 @@ from bulldozer.utils.bulldozer_logger import Runtime, logger
 from bulldozer.utils.helper import ubyte_profile_1bit
 
 
-def regular_mask_filter(dsm: np.ndarray, regular_slope: float, nodata: float) -> np.ndarray:
+def regular_mask_filter(dsm: np.ndarray, regular_slope: float) -> np.ndarray:
     """
     This method is used in the main `detect_regular_areas`.
     It calls the Cython method to extract regular areas.
@@ -40,13 +40,12 @@ def regular_mask_filter(dsm: np.ndarray, regular_slope: float, nodata: float) ->
     Args:
         dsm: input DSM.
         regular_slope: maximum slope of a regular area.
-        nodata: DSM nodata value (if nan, the nodata is set to -32768).
 
     Returns:
         regular areas mask.
     """
     reg_filter = regular.PyRegularAreas()
-    reg_mask = reg_filter.build_regular_mask(dsm, regular_slope, nodata)
+    reg_mask = reg_filter.build_regular_mask(dsm, regular_slope)
 
     return reg_mask
 
@@ -56,7 +55,6 @@ def detect_regular_areas(
     dsm_key: str | np.ndarray,
     dsm_profile: dict,
     regular_slope: float,
-    nodata: float,
     max_object_size: int,
     manager: BulldozerContextManager,
     reg_filtering_iter: int | None = None,
@@ -68,7 +66,6 @@ def detect_regular_areas(
         dsm_key: input DSM (numpy array or path to file).
         dsm_profile: profile of the input DSM.
         regular_slope: maximum slope of a regular area.
-        nodata: DSM nodata value (if nan, the nodata is set to -32768).
         max_object_size: foreground max object size (in meter).
         reg_filtering_iter:  number of regular mask filtering iterations.
         manager: bulldozer context manager.
@@ -89,7 +86,7 @@ def detect_regular_areas(
         output_profiles=[regular_mask_profile],
         output_keys=["raw_regular_mask.tif"],
         func=regular_mask_filter,
-        func_parameters={"regular_slope": regular_slope, "nodata": nodata},
+        func_parameters={"regular_slope": regular_slope},
         stable_margin=1,
         context_manager=manager,
         debug=True,

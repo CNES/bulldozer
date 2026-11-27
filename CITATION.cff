@@ -1,0 +1,69 @@
+cff-version: 1.4.0
+
+title: "Bulldozer"
+message: >
+  If you use Bulldozer in scientific publications, please cite it using the metadata below.
+
+type: software
+
+authors:
+  - family-names: "Lallement"
+    given-names: "Dimitri"
+    affiliation: "CNES"
+    orcid: 'https://orcid.org/0000-0001-5015-978X'
+
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.20326981
+
+repository-code: "https://github.com/CNES/bulldozer"
+url: "https://github.com/CNES/bulldozer"
+
+license: "Apache-2.0"
+license-url: "https://opensource.org/licenses/Apache-2.0"
+
+keywords:
+  - DTM
+  - DSM
+  - DEM
+  - remote sensing
+  - LiDAR
+  - GIS
+  - geomorphology
+
+abstract: >
+  Bulldozer is an open-source scalable pipeline designed to extract a Digital Terrain Model (DTM) from a Digital Surface Model (DSM).
+
+preferred-citation:
+  type: article
+
+  authors:
+    - family-names: "Lallement"
+      given-names: "Dimitri"
+
+    - family-names: "Lassalle"
+      given-names: "Pierre"
+
+    - family-names: "Ott"
+      given-names: "Yannick"
+
+  title: >
+    Bulldozer, a free open source scalable software
+    for DTM extraction
+
+  journal: >
+    The International Archives of the Photogrammetry,
+    Remote Sensing and Spatial Information Sciences
+
+  year: 2023
+
+  volume: "XLVIII-4/W7-2023"
+
+  start: 89
+  end: 94
+
+  doi: "10.5194/isprs-archives-XLVIII-4-W7-2023-89-2023"
+
+  url: >
+    https://isprs-archives.copernicus.org/articles/
+    XLVIII-4-W7-2023/89/2023/
