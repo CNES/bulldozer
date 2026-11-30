@@ -105,7 +105,9 @@ def detect_regular_areas(
     if reg_filtering_iter is not None:
         nb_iterations = reg_filtering_iter
     else:
-        nb_iterations = int(np.max([1, max_object_size / 4]))
+        dsm_resolution = abs(dsm_profile["transform"][0])
+        max_object_size_pixel = max_object_size / dsm_resolution
+        nb_iterations = int(np.max([1, max_object_size_pixel / 8]))
         logger.debug(f"'reg_filtering_iter' is not set or less than 1. Used default computed value: {nb_iterations}")
 
     # This condition allows the user to deactivate the filtering
