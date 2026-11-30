@@ -58,7 +58,7 @@ def compute_mp_strips(
     if specific_strip_size:
         strip_size = specific_strip_size
     else:
-        strip_size = total_size // nb_workers
+        strip_size = max(1, total_size // nb_workers)
 
     nb_tiles = total_size // strip_size
     if total_size % strip_size > 0:
@@ -142,7 +142,7 @@ def compute_mp_tiles(
         if specific_tile_size:
             tile_size = specific_tile_size
         else:
-            tile_size = int(math.sqrt(nb_pixels_per_worker))
+            tile_size = max(1, int(math.isqrt(nb_pixels_per_worker)))
         nb_tiles_x = image_width // tile_size
         nb_tiles_y = image_height // tile_size
         if image_width % tile_size > 0:

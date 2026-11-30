@@ -23,6 +23,7 @@ It required a DTM generated from Bulldozer.
 """
 
 import argparse
+import math
 import multiprocessing
 import os
 import sys
@@ -150,6 +151,23 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
             logger.debug(
                 '"dsm_z_accuracy" parameter is null, used default value: '
                 + f"2*planimetric resolution ({params['dsm_z_accuracy']}m)."
+            )
+
+        # If the user-provided max_object_size is too large for the input DSM
+        # Limit max_object_size based on the smallest spatial dimension of the input DSM.
+        # The upper bound is computed as max(1, 2**(floor(log2(min_dimension)) - 2)).
+        smallest_spatial_dimension = min(
+            input_profile["width"] * abs(input_profile["transform"][0]),
+            input_profile["height"] * abs(input_profile["transform"][4]),
+        )
+        max_max_object_size = max(1, 2 ** (math.floor(math.log2(smallest_spatial_dimension)) - 2))
+        if max_max_object_size <= params["max_object_size"]:
+            print(max_max_object_size)
+            logger.error(
+                f"For this MNS, max_object_size must be below {max_max_object_size}. Restart Bulldozer with a correct value of max_object_size : {ValueError}"
+            )
+            raise ValueError(
+                f"For this MNS, max_object_size must be below {max_max_object_size}. Restart Bulldozer with a correct value of max_object_size."
             )
 
         # Step 1: Compute the regular area mask
