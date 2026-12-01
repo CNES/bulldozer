@@ -125,6 +125,23 @@ bulldozer_pipeline_params = {
             default_value=False,
         ),
         BulldozerParam(
+            name="generate_contour_map",
+            alias="contour",
+            label="Generate contour map",
+            description="Generate the contour map of the Digital Terrain Model in output.",
+            param_type=bool,
+            default_value=False,
+        ),
+        BulldozerParam(
+            name="contour_interval",
+            alias="interval",
+            label="Contour interval (m)",
+            description="Contour elevation interval (in meter).",
+            param_type=float,
+            default_value=10.0,
+            value_label="<value>",
+        ),
+        BulldozerParam(
             name="max_object_size",
             alias="max_size",
             label="Max object size (m)",
@@ -179,6 +196,14 @@ bulldozer_pipeline_params = {
             param_type=int,
             default_value=None,
             value_label="<value>",
+        ),
+        BulldozerParam(
+            name="skip_preview",
+            alias="skip_p",
+            label="Skip preview rendering.",
+            description="Skip the PNG preview rendering step.",
+            param_type=bool,
+            default_value=False,
         ),
         BulldozerParam(
             name="dsm_z_accuracy",

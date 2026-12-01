@@ -30,7 +30,7 @@ from scipy import ndimage
 from bulldozer.eomultiprocessing.bulldozer_executor import mp_n_to_m_images
 from bulldozer.eomultiprocessing.bulldozer_manager import BulldozerContextManager
 from bulldozer.eomultiprocessing.utils import write
-from bulldozer.utils.bulldozer_logger import Runtime, logger
+from bulldozer.utils.bulldozer_logger import Runtime
 from bulldozer.utils.helper import ubyte_profile_1bit
 
 
@@ -69,9 +69,8 @@ def fill_pits_filter(
     return dtm, pits_mask
 
 
-# TODO - rename function
 @Runtime
-def run(
+def fill_pits(
     dtm_key: str | np.ndarray,
     border_nodata_mask_key: str | np.ndarray,
     dtm_profile: dict,
@@ -92,8 +91,6 @@ def run(
         The processed dtm
     """
     fill_pits_profile = ubyte_profile_1bit(dtm_profile)
-
-    logger.info("Pits removal processing...")
 
     filled_dtm_key: str | np.ndarray
     pits_mask_key: str | np.ndarray

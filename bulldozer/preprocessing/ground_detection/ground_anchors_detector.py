@@ -37,7 +37,7 @@ def ground_anchors_filter(
     dsm_z_accuracy: float,
 ) -> np.ndarray:
     """
-        This method is used in the main `detect_ground_anchors`.
+    This method is used in the main `detect_ground_anchors`.
 
     Args:
         inter_dtm: first estimation of the final DTM.

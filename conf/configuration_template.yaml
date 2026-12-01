@@ -10,7 +10,11 @@ output_dir : "output_dir_path"
 #         Options         #
 #-------------------------#
 # [Optional] - If True, generates the Digital Height Model (DHM=DSM-DTM) in the output directory 
-generate_ndsm : True
+generate_ndsm : False
+# [Optional] - If True, generate the contour map of the Digital Terrain Model in the output directory
+generate_contour_map: False
+# [Optional] - Contour elevation interval (in meter)
+contour_interval: 10.0
 # [Optional] - Foreground max object size (in meter)
 max_object_size : 16
 # [Optional] - Path to the binary ground classification mask (expected format: "<folder_1>/<folder_2>/<mask>.<[tif/tiff]>") 
@@ -43,3 +47,5 @@ num_inner_iter : 5
 mp_context : "fork"
 # [Optional] - If True, write temporary results instead of keeping them in memory
 intermediate_write : False
+# if True, enforce that DTM <= DSM even in noisy areas
+enforce_dtm_below_dsm: False

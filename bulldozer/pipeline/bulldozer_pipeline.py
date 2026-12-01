@@ -43,8 +43,11 @@ from bulldozer.eomultiprocessing.utils import get_profile, read, read_and_get_pr
 from bulldozer.pipeline.bulldozer_parameters import bulldozer_pipeline_params
 
 # Postprocessing steps of Bulldozer
-from bulldozer.postprocessing import fill_pits
-from bulldozer.postprocessing.bulldozer_postprocess import run_postprocess
+from bulldozer.postprocessing.contours import generate_contours
+from bulldozer.postprocessing.dtm_below_dsm import ensure_dtm_below_dsm
+from bulldozer.postprocessing.ndsm import compute_ndsm
+from bulldozer.postprocessing.pits_filler import fill_pits
+from bulldozer.postprocessing.preview import generate_preview
 
 # Preprocessing steps of Bulldozer
 from bulldozer.preprocessing.border_detection import border_detector
@@ -187,12 +190,12 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
             manager=manager,
         )
 
-        # Step 2: Detect inner and border nodata masks
+        # Step 2: pre-process - Detect inner and border nodata masks
         border_nodata_mask_key, inner_nodata_mask_path = border_detector.detect_border_nodata(
             dsm_key=clean_dsm_key, dsm_profile=input_profile, manager=manager
         )
 
-        # Step 3: Fill the input DSM and compute the uncertainties
+        # Step 3: pre-process - Fill the input DSM and compute the uncertainties
         filled_dsm_key = dsm_filler.fill_dsm(
             dsm_key=clean_dsm_key,
             regular_mask_key=regular_mask_key,
@@ -204,7 +207,7 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
 
         del clean_dsm_key
 
-        # Step 4 [optional]:
+        # Step 4 [optional]: extraction
         # post anchor mask computation (first drape cloth + terrain pixel detection)
         # Run a first drape cloth simulation to minimize the underestimation the terrain height (common issue)
         # All regular pixels where the diff Z is lower or equal than dtm_max_error meters will be labeled as
@@ -239,7 +242,7 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
 
         del regular_mask_key
 
-        # Step 5: Compute final DTM with post processed predicted terrain point
+        # Step 5: extraction - Compute final DTM with post processed predicted terrain point
         logger.info("Main pass of a drape cloth filter: Starting...")
         dtm_key = dtm_extraction.drape_cloth(
             filled_dsm_key=filled_dsm_key,
@@ -256,48 +259,66 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
 
         del ground_anchors_mask_key, filled_dsm_key
 
-        # Step 6: remove pits (includes clean DTM)
-        logger.info("Pits removal: Starting...")
-        dtm_key = fill_pits.run(
+        logger.info("Postprocessing: Starting...")
+
+        # Step 6: post process - remove pits (includes clean DTM)
+        dtm_key = fill_pits(
             dtm_key=dtm_key,
             border_nodata_mask_key=border_nodata_mask_key,
             dtm_profile=input_profile,
             nodata=input_nodata,
             manager=manager,
         )
-        logger.info("Pits removal: Done.")
 
-        # Step 7 : post process - compare with DSM (optional) + computes nDSM (optional)
-        if params["enforce_dtm_below_dsm"] or params["generate_ndsm"]:
+        # Step 7 : post process - compare with DSM (optional) + computes nDSM (optional) + generate contour map (optional) + preview
+        contours_path = None
+        if params["enforce_dtm_below_dsm"] or params["generate_ndsm"] or params["generate_contour_map"]:
             logger.info("Postprocessing: Starting...")
-            # Compute nodata mask
-            nodata_mask = (
-                read(border_nodata_mask_key).astype(bool)
-                if isinstance(border_nodata_mask_key, str)
-                else border_nodata_mask_key
-            )
-            inner_nodata_mask = read(inner_nodata_mask_path)
-            nodata_mask[:] = np.logical_or(nodata_mask, inner_nodata_mask)
-            del inner_nodata_mask, border_nodata_mask_key
+            if params["enforce_dtm_below_dsm"] or params["generate_ndsm"]:
+                # Compute nodata mask
+                nodata_mask = (
+                    read(border_nodata_mask_key).astype(np.bool)
+                    if isinstance(border_nodata_mask_key, str)
+                    else border_nodata_mask_key
+                )
+                inner_nodata_mask = read(inner_nodata_mask_path)
+                nodata_mask[:] = np.logical_or(nodata_mask, inner_nodata_mask)
+                del inner_nodata_mask, border_nodata_mask_key
+                dsm = read(params["dsm_path"]) if isinstance(params["dsm_path"], str) else params["dsm_path"]
 
-            # Run postprocess
-            postprocess_dict = run_postprocess(
-                params["dsm_path"],
-                dtm_key,
-                nodata_mask,
-                input_nodata,
-                params["enforce_dtm_below_dsm"],
-                params["generate_ndsm"],
-            )
+            dtm = read(dtm_key) if isinstance(dtm_key, str) else dtm_key
 
-            del nodata_mask
+            postprocess_dict = {}
+
+            if params["enforce_dtm_below_dsm"]:
+                dtm[:] = ensure_dtm_below_dsm(dsm, dtm, nodata_mask, input_profile, manager)
+                postprocess_dict["dtm"] = dtm
+
+            if params["generate_ndsm"]:
+                dsm[:] = compute_ndsm(dsm, dtm, nodata_mask, input_nodata)
+                postprocess_dict["ndsm"] = dsm
+
+            if params["generate_contour_map"]:
+                contours_path = generate_contours(
+                    dtm=dtm,
+                    dtm_profile=input_profile,
+                    nodata=input_nodata,
+                    manager=manager,
+                    interval=params["contour_interval"],
+                )
+
+            if params["enforce_dtm_below_dsm"] or params["generate_ndsm"]:
+                del nodata_mask
+
             if "dtm" in postprocess_dict.keys():
                 dtm_key = postprocess_dict["dtm"]
-                logger.info("Postprocessing: Done.")
+
+            logger.info("Postprocessing: Done.")
+
         else:
             del border_nodata_mask_key
 
-        # Step 8 : write outputs
+        # Step 8 : post-process - write outputs
         logger.info("Writing DTM...")
         dtm_filename = "dtm.tif"
         if isinstance(dtm_key, str):
@@ -305,6 +326,15 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
             manager.move_tif(dtm_key, dtm_filename, key="out")
         else:  # DTM is a numpy array
             manager.write_tif(dtm_key, dtm_filename, input_profile, key="out")
+
+        # Step 9: post-process - generate preview
+        if not params["skip_preview"]:
+            dtm_path = manager.get_path(dtm_filename, "out")
+            generate_preview(
+                dtm_key=dtm_path,
+                manager=manager,
+                contours_path=contours_path,
+            )
 
         if params["generate_ndsm"]:
             ndsm = postprocess_dict["ndsm"]
