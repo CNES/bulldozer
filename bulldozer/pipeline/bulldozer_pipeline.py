@@ -238,7 +238,7 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
             )
 
         else:
-            ground_anchors_mask_key = None
+            ground_anchors_mask_key = params["ground_mask_path"]
 
         del regular_mask_key
 
