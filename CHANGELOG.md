@@ -9,6 +9,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+---
+
+## [1.4.0] - 2026-12-02
+
 ### Added
 - Added `used_conf.yaml` file in the output logs directory for reproducible reruns
 - Added section `Filter uncertain DSM points` in the documentation page `Input data preprocessing`
@@ -42,7 +46,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Added missing favicon in the documentation    
 - Added missing repository link in `installation` section of the documentation
 - Fixed broken lists in the whole documentation
-- Fixed a division-by-zero error causing Bulldozer to crash when the number of tiles was smaller than the number of workers.
+- Fixed a division-by-zero error when the number of tiles was smaller than the number of workers
+- Fixed a bug that prevented the `ground` option from being launched unless the `anchors` option was enabled
 
 ---
 
