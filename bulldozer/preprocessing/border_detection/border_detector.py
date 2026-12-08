@@ -132,7 +132,7 @@ def detect_border_nodata(
     )
 
     # Inner nodata detection
-    logger.info("Build Inner NoData Mask")
+    logger.debug("Build inner nodata mask")
     dsm = read(dsm_key) if isinstance(dsm_key, str) else dsm_key
 
     inner_nodata_mask = np.logical_and(np.logical_not(border_nodata_mask), np.isnan(dsm))

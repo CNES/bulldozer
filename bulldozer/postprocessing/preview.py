@@ -405,7 +405,6 @@ def generate_preview(
         cmap: specific Matplotlib colormap, if None use the default blue-yellow-red elevation palette.
         percentile_range: elevation clipping limits for the colormap.
     """
-    logger.info("Preview generation...")
     # Inputs parameters
     min_width = 160
     min_height = 160
@@ -573,4 +572,4 @@ def generate_preview(
         fig.savefig(output_path, dpi=dpi, format="png", facecolor="white", bbox_inches="tight", pad_inches=0.12)
     finally:
         fig.clear()
-    logger.info(f"Hillshade PNG preview written to {output_path}")
+    logger.info(f"Hillshade PNG preview written to: {output_path}")

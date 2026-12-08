@@ -333,8 +333,6 @@ def generate_contours_method(
         if not success and output_created and output_path.exists():
             output_path.unlink()
 
-    logger.info(f"Contour map generated: {output_path}")
-
 
 @Runtime
 def generate_contours(
@@ -354,8 +352,6 @@ def generate_contours(
         manager: Bulldozer context manager.
         interval: Contour interval in elevation units.
     """
-    logger.info("Contour map generation...")
-
     contours_path = manager.get_path("contours.gpkg", "out")
 
     # Generate contours directly from the processed DTM.
@@ -367,6 +363,6 @@ def generate_contours(
         nodata=nodata,
     )
 
-    logger.info(f"Contour map saved: {contours_path}")
+    logger.info(f"Contour map saved to: {contours_path}")
 
     return contours_path

@@ -75,8 +75,6 @@ def detect_regular_areas(
     """
     regular_mask_profile = ubyte_profile_1bit(dsm_profile)
 
-    logger.info("Raw regular mask processing...")
-
     regular_mask_key: str | np.ndarray
 
     [regular_mask_key] = mp_n_to_m_images(
@@ -91,8 +89,6 @@ def detect_regular_areas(
         context_manager=manager,
         debug=True,
     )
-
-    logger.info("Regular mask processing...")
 
     bin_regular_mask: np.ndarray
     bin_regular_mask_filename = "regular_mask.tif"

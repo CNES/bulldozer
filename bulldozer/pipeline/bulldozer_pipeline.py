@@ -173,6 +173,8 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
                 f"For this MNS, max_object_size must be below {max_max_object_size}. Restart Bulldozer with a correct value of max_object_size."
             )
 
+        logger.info("Preprocessing: Starting...")
+
         # Step 1: Compute the regular area mask
         # Take the maximum slope between the slope provided by the user (converted in meter) and the slope derived
         # from the altimetric dsm accuracy
@@ -242,6 +244,8 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
 
         del regular_mask_key
 
+        logger.info("Preprocessing: Done.")
+
         # Step 5: extraction - Compute final DTM with post processed predicted terrain point
         logger.info("Main pass of a drape cloth filter: Starting...")
         dtm_key = dtm_extraction.drape_cloth(
@@ -273,7 +277,6 @@ def dsm_to_dtm(config_path: str | Path | None = None, **kwargs: Any) -> None:
         # Step 7 : post process - compare with DSM (optional) + computes nDSM (optional) + generate contour map (optional) + preview
         contours_path = None
         if params["enforce_dtm_below_dsm"] or params["generate_ndsm"] or params["generate_contour_map"]:
-            logger.info("Postprocessing: Starting...")
             if params["enforce_dtm_below_dsm"] or params["generate_ndsm"]:
                 # Compute nodata mask
                 nodata_mask = (
