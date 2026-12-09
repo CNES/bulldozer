@@ -102,6 +102,8 @@ packages = {find = {}}
 
 [tool.cibuildwheel]
 skip = ["pp*", "*-win32"]
+# To support GCC>10.2
+manylinux-x86_64-image = "manylinux_2_28"
 
 # -------------------
 # Formatting tools
