@@ -175,10 +175,15 @@ deploy-github:
     # Install git filter-repo
     - pip install git-filter-repo
   script:
+    # HOTFIX TO REMOVE: Delete .gitlab-ci.yml file
+    - git rm .gitlab-ci.yml
+    - git commit -m "Cleaning before deployment"
     # Remove .gitlab-ci.yml file from history
-    - git filter-repo --path .gitlab-ci.yml --invert-paths --refs refs/tags/${CI_COMMIT_TAG}
+    # - git filter-repo --path .gitlab-ci.yml --invert-paths --refs refs/tags/${CI_COMMIT_TAG}
     # Push to github
     - git push ${GITHUB_REPO} ${CI_COMMIT_TAG}
-    - git push -f -v ${GITHUB_REPO} ${CI_COMMIT_TAG}:master
+    # HOTFIX TO REMOVE
+    - git push -f -v ${GITHUB_REPO} HEAD:master
+    # - git push -f -v ${GITHUB_REPO} ${CI_COMMIT_TAG}:master
   only:
     - tags

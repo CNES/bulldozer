@@ -21,7 +21,7 @@ requires = [
     "setuptools>=68",
     "wheel",
     "Cython>=0.29.36",
-    "numpy>=1.22.2"
+    "numpy>=1.22.2,<2.4.0"
 ]
 build-backend = "setuptools.build_meta"
 
@@ -103,7 +103,6 @@ packages = {find = {}}
 [tool.cibuildwheel]
 skip = ["pp*", "*-win32"]
 # To support GCC>10.2
-manylinux-x86_64-image = "manylinux_2_28"
 
 # -------------------
 # Formatting tools
