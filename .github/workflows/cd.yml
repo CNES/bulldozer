@@ -21,20 +21,44 @@ name: CD Workflow
 
 on:
   push:
-      tags:
-        - "v*" # Push to every tag containing version number
+    tags:
+      - "v*" # Push to every tag containing version number
 
-permissions:
+permissions: {}
   id-token: write
   packages: write
   contents: read
   attestations: write
 
 jobs:
-  create_and_publish_wheel:
-    uses: ./.github/workflows/create-and-publish-wheel.yaml
-    secrets: inherit
+  build_wheel:
+    uses: ./.github/workflows/build_wheel.yaml
+    permissions:
+      contents: read
+
+  # Upload the wheels generated with cibuildwheel on PyPI
+  upload_pypi:
+    name: Publish package on PyPI
+    needs: [build_wheel]
+    runs-on: ubuntu-latest
+    environment: publish
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cibw-*
+          path: dist
+          merge-multiple: true
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
 
   build_and_publish_docker:
-    uses: ./.github/workflows/build-and-publish_docker.yaml
+    needs: [build_wheel]
+    uses: ./.github/workflows/build_and_publish_docker.yaml
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
     secrets: inherit

@@ -17,7 +17,7 @@
 #
 # This file is mainly based on the cibuildwheel documentation (https://github.com/pypa/cibuildwheel)
 
-name: Create and Publish wheel
+name: Build wheel
 
 on: 
   workflow_call
@@ -54,6 +54,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # We don't need git credentials for these steps
+          persist-credentials: false
 
       - name: Build sdist
         run: pipx run build --sdist
@@ -62,20 +65,5 @@ jobs:
         with:
           name: cibw-sdist
           path: dist/*.tar.gz
-
-  # Upload the wheels generated with cibuildwheel on PyPI
-  upload_pypi:
-    name: Publish package on PyPI
-    needs: [build_wheels, build_sdist]
-    runs-on: ubuntu-latest
-    environment: publish
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: cibw-*
-          path: dist
-          merge-multiple: true
-
-      - uses: pypa/gh-action-pypi-publish@release/v1
+          # Fail if no files are found
+          if-no-files-found: error
